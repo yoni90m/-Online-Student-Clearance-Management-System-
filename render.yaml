@@ -1,14 +1,15 @@
 services:
   - type: web
-    name: dbu-clearance-api
+    name: dbu-clearance-app
     runtime: docker
     plan: free
-    rootDir: backend
+    rootDir: .
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/v1/public/stats
     envVars:
-      # Use Supabase Session Pooler URI on Render (IPv4 compatible):
-      # jdbc:postgresql://aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require
+      # Use Supabase Pooler URI (IPv4 compatible):
+      # Transaction Pooler: jdbc:postgresql://aws-0-<region>.pooler.supabase.com:6543/postgres?sslmode=require&prepareThreshold=0
+      # Session Pooler:     jdbc:postgresql://aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require
       - key: SPRING_DATASOURCE_URL
         sync: false
       - key: SPRING_DATASOURCE_USERNAME
@@ -17,7 +18,9 @@ services:
         sync: false
       - key: DB_MAX_POOL_SIZE
         value: "5"
+      - key: DB_MIN_IDLE
+        value: "1"
       - key: JWT_SECRET
         generateValue: true
       - key: APP_CORS_ALLOWED_ORIGINS
-        value: https://*.vercel.app,http://localhost:5173,http://localhost:3000
+        value: https://*.onrender.com,https://*.vercel.app,http://localhost:8080,http://localhost:5173

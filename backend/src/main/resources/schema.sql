@@ -1,5 +1,6 @@
 -- Debre Berhan University (DBU) Student Clearance Management System
--- PostgreSQL / Supabase Reference Schema (Hibernate ddl-auto=update manages tables automatically)
+-- Supabase PostgreSQL Schema (Hibernate ddl-auto=update manages tables automatically;
+-- run this script in Supabase SQL Editor if you want to pre-create indexes and lock down Data API RLS)
 
 CREATE TABLE IF NOT EXISTS colleges (
   college_id BIGSERIAL PRIMARY KEY,
@@ -161,3 +162,41 @@ CREATE TABLE IF NOT EXISTS clearance_settings (
   notice VARCHAR(500),
   updated_at VARCHAR(40)
 );
+
+-- Performance indexes for frequent application queries
+CREATE INDEX IF NOT EXISTS idx_clearance_requests_student_id ON clearance_requests(student_id);
+CREATE INDEX IF NOT EXISTS idx_clearance_requests_department_id ON clearance_requests(department_id);
+CREATE INDEX IF NOT EXISTS idx_department_reviews_request_id ON department_reviews(clearance_request_id);
+CREATE INDEX IF NOT EXISTS idx_lent_materials_dept_student ON lent_materials(department_id, student_id);
+CREATE INDEX IF NOT EXISTS idx_notifications_student_id ON notifications(student_id);
+CREATE INDEX IF NOT EXISTS idx_officers_acad_dept_status ON department_officers(academic_department_id, status);
+
+-- Supabase Security Hardening:
+-- Enable Row-Level Security on all public tables so Supabase PostgREST Data API (anon/authenticated)
+-- cannot read or mutate application tables directly. Spring Boot connects via JDBC as postgres (BYPASSRLS).
+ALTER TABLE colleges ENABLE ROW LEVEL SECURITY;
+ALTER TABLE academic_departments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE user_accounts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE departments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE students ENABLE ROW LEVEL SECURITY;
+ALTER TABLE department_officers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE clearance_requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE department_reviews ENABLE ROW LEVEL SECURITY;
+ALTER TABLE lent_materials ENABLE ROW LEVEL SECURITY;
+ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE activity_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE clearance_settings ENABLE ROW LEVEL SECURITY;
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    REVOKE ALL ON TABLE colleges, academic_departments, user_accounts, departments, students,
+      department_officers, clearance_requests, department_reviews, lent_materials,
+      notifications, activity_logs, clearance_settings FROM anon;
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    REVOKE ALL ON TABLE colleges, academic_departments, user_accounts, departments, students,
+      department_officers, clearance_requests, department_reviews, lent_materials,
+      notifications, activity_logs, clearance_settings FROM authenticated;
+  END IF;
+END $$;

@@ -1,6 +1,6 @@
 # Debre Berhan University — Student Clearance Management System (DBU Clear Portal)
 
-A modern, responsive **Debre Berhan University (DBU)** Student Clearance Management System frontend built with **HTML5**, **CSS3**, **Bootstrap 5**, **Font Awesome 6**, and **Vanilla JavaScript (ES6+)**, architected for seamless integration with a **Java (Spring Boot / Jakarta EE) REST API** and **MySQL** database.
+A modern, responsive **Debre Berhan University (DBU)** Student Clearance Management System built with **React 18 + Bootstrap 5** (and a standalone HTML/CSS/JS frontend), backed by a **Java 21 (Spring Boot 3) REST API** and **Supabase PostgreSQL**.
 
 ---
 
@@ -124,19 +124,28 @@ Then open `http://localhost:5173/`. To build for production, run `npm.cmd run bu
 
 ---
 
-## Running Full Stack with Docker (`docker-compose.yml`)
+## Running Full Stack with Single Docker Container (`Dockerfile` & `docker-compose.yml`)
 
-Run **MySQL 8**, **Spring Boot (`:8080`)**, and **React + Nginx (`:3000`)** together:
+The root `Dockerfile` builds both the **React + Vite** production bundle and the **Spring Boot (`:8080`)** API into a single deployable container connected to **Supabase PostgreSQL**:
 
-```bash
-docker compose up --build -d
-```
+1. Copy `.env.example` to `.env` and fill in your Supabase PostgreSQL credentials:
+   ```bash
+   cp .env.example .env
+   ```
+2. Build and run the unified container:
+   ```bash
+   docker compose up --build -d
+   ```
+   Or build/run directly with Docker:
+   ```bash
+   docker build -t dbu-clearance-app .
+   docker run --env-file .env -p 8080:8080 dbu-clearance-app
+   ```
 
-- **Frontend (React + Nginx):** `http://localhost:3000` (proxies `/api/*` to the Spring Boot backend)
+- **Full App (React SPA + REST API):** `http://localhost:8080`
 - **Backend REST API:** `http://localhost:8080/api/v1`
-- **MySQL 8:** `localhost:3307` (`dbu_clearance_db`, mapped from container `3306` to avoid conflict with local MySQL on `3306`)
 
-To stop all containers:
+To stop the container:
 ```bash
 docker compose down
 ```
@@ -154,17 +163,12 @@ On `pages/auth/login.html`, click any of the **Quick Autofill** buttons or use:
 
 ---
 
-## Connecting to a Java Backend & MySQL Database
+## Connecting to the Java Backend & Supabase PostgreSQL Database
 
-1. Open `js/api.js` and update `API_CONFIG`:
-   ```js
-   const API_CONFIG = {
-     BASE_URL: 'http://localhost:8080/api/v1',
-     USE_LOCAL_DEMO_DATA: false,
-     ...
-   };
-   ```
-2. Implement the following REST endpoints in your Java (Spring Boot / Jakarta EE) backend:
+1. Copy `.env.example` to `.env` and configure `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD` from your Supabase project's **Connect -> Pooler** settings (Transaction Pooler `:6543` with `prepareThreshold=0` or Session Pooler `:5432`).
+2. *(Optional)* Run `backend/src/main/resources/schema.sql` in the Supabase SQL Editor to pre-create indexes and enable Row-Level Security (RLS) so Supabase's public Data API cannot access application tables directly.
+3. For local Vite dev mode (`react-app/`), set `VITE_USE_LOCAL_DEMO_DATA=false` (or update `USE_LOCAL_DEMO_DATA` in `react-app/src/services/api.js` / `js/api.js`). In the unified Docker build, `VITE_USE_LOCAL_DEMO_DATA=false` and `VITE_API_BASE_URL=/api/v1` are baked in automatically.
+4. Implemented REST endpoints in the Java Spring Boot backend:
    - `POST /api/v1/auth/login` — Authenticate user & return `{ token, user }`
    - `POST /api/v1/auth/register` — Register new student account
    - `GET/POST/PUT/DELETE /api/v1/students` — Student CRUD
@@ -176,5 +180,4 @@ On `pages/auth/login.html`, click any of the **Quick Autofill** buttons or use:
    - `PATCH /api/v1/clearances/{id}/resubmit` — Student resubmission after rejection
    - `GET/PATCH /api/v1/notifications` — Student notifications
    - `GET /api/v1/reports/activities` — Audit & activity log
-3. Ensure CORS is enabled on your Java backend for your frontend origin (e.g., `http://localhost:5500`).
-4. Suggested MySQL tables: `users`, `students`, `departments`, `department_officers`, `clearance_requests`, `clearance_department_reviews`, `notifications`, and `activity_logs`.
+5. Supabase PostgreSQL tables: `colleges`, `academic_departments`, `user_accounts`, `departments`, `students`, `department_officers`, `clearance_requests`, `department_reviews`, `lent_materials`, `notifications`, `activity_logs`, and `clearance_settings`.

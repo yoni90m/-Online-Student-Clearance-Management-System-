@@ -18,6 +18,7 @@ backend/target/
 .env
 *.env.local
 .env.*
+!.env.example
 
 # IDE & OS
 .vscode/

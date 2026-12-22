@@ -1,0 +1,13 @@
+.git/
+.gitignore
+.env
+.env.*
+!.env.example
+*.log
+.vscode/
+.idea/
+node_modules/
+react-app/node_modules/
+react-app/dist/
+backend/target/
+backend/.mvn/
