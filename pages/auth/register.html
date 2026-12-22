@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Registration | Debre Berhan University Clearance Portal</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" />
+  <link href="../../css/style.css" rel="stylesheet" />
+  <link href="../../css/login.css" rel="stylesheet" />
+  <link href="../../css/register.css" rel="stylesheet" />
+</head>
+
+<body class="dbu-auth-body">
+  <!-- Decorative Curved Left Wave -->
+  <div class="dbu-wave-left" aria-hidden="true">
+    <svg viewBox="0 0 800 900" preserveAspectRatio="none">
+      <path d="M0,0 L540,0 C640,210 680,450 470,900 L0,900 Z" fill="#facc15" />
+      <path d="M0,0 L520,0 C615,215 650,455 445,900 L0,900 Z" fill="#1d4ed8" />
+      <path d="M0,0 L485,0 C575,215 605,465 410,900 L0,900 Z" fill="url(#dbuRegGrad)" />
+      <defs>
+        <linearGradient id="dbuRegGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#061e4d" />
+          <stop offset="100%" stop-color="#0b3680" />
+        </linearGradient>
+      </defs>
+    </svg>
+  </div>
+
+  <!-- Decorative Bottom Curved Wave -->
+  <div class="dbu-wave-bottom" aria-hidden="true">
+    <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
+      <path d="M0,30 C320,95 620,10 920,65 C1180,110 1330,45 1440,25 L1440,120 L0,120 Z" fill="#facc15" opacity="0.9" />
+      <path d="M0,45 C340,110 640,25 940,80 C1200,120 1340,60 1440,42 L1440,120 L0,120 Z" fill="#072764" />
+    </svg>
+  </div>
+
+  <main class="dbu-auth-shell">
+    <div class="container">
+      <div class="row align-items-center g-4">
+        <!-- Left DBU Branding -->
+        <div class="col-lg-5">
+          <div class="dbu-brand-hero">
+            <a href="../../index.html" class="text-decoration-none d-inline-block">
+              <div class="dbu-crest-row">
+                <div class="dbu-crest-badge">
+                  <img src="../../assets/images/logo.png" alt="Debre Berhan University Crest" />
+                </div>
+                <div>
+                  <div class="dbu-acronym">DBU</div>
+                  <div class="dbu-univ-name">Debre Berhan<br />University</div>
+                </div>
+              </div>
+            </a>
+
+            <h1 class="dbu-hero-heading">
+              Student Account
+              <span class="highlight-gold">Registration</span>
+            </h1>
+            <p class="dbu-hero-sub">
+              Create your Debre Berhan University clearance profile to request approvals and print your official
+              certificate.
+            </p>
+            <div class="dbu-gold-rule"></div>
+
+            <div class="d-flex flex-wrap gap-2">
+              <a href="../../index.html" class="btn btn-sm btn-outline-light px-3 rounded-pill">
+                <i class="fas fa-arrow-left me-1"></i>Home
+              </a>
+              <a href="login.html" class="btn btn-sm btn-warning fw-semibold px-3 rounded-pill text-dark">
+                <i class="fas fa-sign-in-alt me-1"></i>Already Registered? Sign In
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Floating Registration Card -->
+        <div class="col-lg-7">
+          <div class="dbu-register-card">
+            <div class="dbu-card-header-row">
+              <div class="dbu-header-avatar">
+                <i class="fas fa-user-graduate"></i>
+              </div>
+              <div>
+                <h2>Create Student Account</h2>
+                <p>Enter your official Debre Berhan University academic details</p>
+              </div>
+            </div>
+
+            <form id="registerForm" novalidate>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label for="regFullName" class="form-label">Full Legal Name</label>
+                  <input type="text" class="form-control" id="regFullName" placeholder="e.g. Selamawit Tadesse"
+                    required />
+                  <div class="invalid-feedback">Please enter your full name.</div>
+                </div>
+
+                <div class="col-md-6">
+                  <label for="regStudentId" class="form-label">DBU Student ID <i
+                      class="fas fa-circle-info text-primary ms-1" data-bs-toggle="tooltip"
+                      title="Enter your official DBU ID such as DBU-1504-22"></i></label>
+                  <input type="text" class="form-control" id="regStudentId" placeholder="DBU-1504-22"
+                    pattern="^[A-Za-z]{2,5}-\d{4}-\d{2,5}$" required />
+                  <div class="invalid-feedback">Use format like DBU-1504-22 or DBU-2026-1024.</div>
+                </div>
+
+                <div class="col-md-6">
+                  <label for="regEmail" class="form-label">DBU Student Email</label>
+                  <input type="email" class="form-control" id="regEmail" placeholder="name@student.dbu.edu.et"
+                    required />
+                  <div class="invalid-feedback">Enter a valid DBU email address.</div>
+                </div>
+
+                <div class="col-md-6">
+                  <label for="regPhone" class="form-label">Phone Number</label>
+                  <input type="tel" class="form-control" id="regPhone" placeholder="+251 91 234 5678" required />
+                  <div class="invalid-feedback">Please provide a contact phone number.</div>
+                </div>
+
+                <div class="col-md-6">
+                  <label for="regFaculty" class="form-label">College / Faculty</label>
+                  <select class="form-select" id="regFaculty" required>
+                    <option value="">Choose college / faculty...</option>
+                    <option value="College of Computing">College of Computing</option>
+                    <option value="College of Engineering">College of Engineering</option>
+                    <option value="College of Business & Economics">College of Business &amp; Economics</option>
+                    <option value="College of Health Science">College of Health Science</option>
+                    <option value="College of Social Science & Humanities">College of Social Science &amp; Humanities
+                    </option>
+                  </select>
+                  <div class="invalid-feedback">Please select your college.</div>
+                </div>
+
+                <div class="col-md-6">
+                  <label for="regProgram" class="form-label">Degree Program</label>
+                  <input type="text" class="form-control" id="regProgram" placeholder="e.g. B.Sc. Software Engineering"
+                    required />
+                  <div class="invalid-feedback">Please enter your degree program.</div>
+                </div>
+
+                <div class="col-md-6">
+                  <label for="regYear" class="form-label">Academic Level</label>
+                  <select class="form-select" id="regYear" required>
+                    <option value="">Select level...</option>
+                    <option value="Year 5 (Graduating)">Year 5 (Graduating)</option>
+                    <option value="Year 4 (Graduating)">Year 4 (Graduating)</option>
+                    <option value="Year 3">Year 3</option>
+                    <option value="Year 2">Year 2</option>
+                    <option value="Postgraduate">Postgraduate</option>
+                  </select>
+                  <div class="invalid-feedback">Select your academic level.</div>
+                </div>
+
+                <div class="col-md-6">
+                  <label for="regGradClass" class="form-label">Expected Graduation Year</label>
+                  <input type="number" class="form-control" id="regGradClass" min="2024" max="2032" value="2026"
+                    required />
+                </div>
+
+                <div class="col-md-6">
+                  <label for="regPassword" class="form-label">Create Password</label>
+                  <input type="password" class="form-control" id="regPassword" minlength="6" required />
+                  <div class="password-meter">
+                    <div class="password-meter-fill" id="passwordStrengthFill"></div>
+                  </div>
+                  <small class="text-muted" id="passwordStrengthLabel">Minimum 6 characters</small>
+                  <div class="invalid-feedback">Password must be at least 6 characters.</div>
+                </div>
+
+                <div class="col-md-6">
+                  <label for="regConfirmPassword" class="form-label">Confirm Password</label>
+                  <input type="password" class="form-control" id="regConfirmPassword" required />
+                  <div class="invalid-feedback" id="confirmPwdFeedback">Passwords must match.</div>
+                </div>
+
+                <div class="col-12">
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="regTerms" required />
+                    <label class="form-check-label small text-secondary" for="regTerms">
+                      I confirm that the Debre Berhan University details above are accurate for clearance verification.
+                    </label>
+                    <div class="invalid-feedback">You must agree before registering.</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-4 pt-3 border-top">
+                <span class="small text-secondary">
+                  Already have an account? <a href="login.html" class="fw-bold text-primary">Sign In</a>
+                </span>
+                <button type="submit" class="btn btn-dbu-signin px-4">
+                  <i class="fas fa-user-check me-2"></i>Register Student Account
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../js/api.js"></script>
+  <script src="../../js/auth.js"></script>
+  <script src="../../js/main.js"></script>
+  <script src="../../js/register.js"></script>
+</body>
+
+</html>

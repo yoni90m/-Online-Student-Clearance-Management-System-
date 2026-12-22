@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Dashboard | DBU Clear Portal</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" />
+  <link href="../../css/style.css" rel="stylesheet" />
+  <link href="../../css/dashboard.css" rel="stylesheet" />
+  <link href="../../css/student.css" rel="stylesheet" />
+</head>
+<body>
+  <div class="dashboard-wrapper">
+    <div id="sidebarMount"></div>
+    <div class="main-content">
+      <div id="navbarMount"></div>
+
+      <main class="page-body">
+        <!-- Hero Banner -->
+        <div class="student-hero-banner">
+          <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+              <div class="small text-info fw-semibold text-uppercase mb-1">Student Clearance Overview</div>
+              <h3 class="fw-bold mb-1">Welcome, <span id="studentWelcomeName">Student</span></h3>
+              <p class="small text-white-50 mb-3" id="studentWelcomeMeta"></p>
+              <div class="d-flex justify-content-between small mb-1">
+                <span>Clearance Completion Progress</span>
+                <span class="fw-semibold" id="stuProgressPct">0%</span>
+              </div>
+              <div class="clearance-progress-bar-wrap">
+                <div class="clearance-progress-bar-fill" id="stuProgressFill" style="width: 0%;"></div>
+              </div>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+              <div class="mb-2" id="stuOverallBadge"></div>
+              <div class="d-flex flex-wrap justify-content-lg-end gap-2 mt-2">
+                <a href="clearance-request.html" class="btn btn-accent btn-sm" data-bs-toggle="tooltip" title="Submit a new DBU clearance request">
+                  <i class="fas fa-paper-plane me-1"></i>New Request
+                </a>
+                <a href="clearance-status.html" class="btn btn-outline-light btn-sm" id="stuPrintCertBtn" data-bs-toggle="tooltip" title="Inspect department statuses and print your certificate">
+                  <i class="fas fa-certificate me-1"></i>Status &amp; Certificate
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-xl-3">
+            <div class="stat-card">
+              <div>
+                <div class="stat-label">Approved Depts</div>
+                <div class="stat-value text-success" id="stuApprovedCount">0</div>
+                <div class="stat-sub">Cleared units</div>
+              </div>
+              <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
+            </div>
+          </div>
+          <div class="col-6 col-xl-3">
+            <div class="stat-card">
+              <div>
+                <div class="stat-label">Pending Depts</div>
+                <div class="stat-value text-warning" id="stuPendingCount">0</div>
+                <div class="stat-sub">Awaiting review</div>
+              </div>
+              <div class="stat-icon amber"><i class="fas fa-clock"></i></div>
+            </div>
+          </div>
+          <div class="col-6 col-xl-3">
+            <div class="stat-card">
+              <div>
+                <div class="stat-label">Rejected Depts</div>
+                <div class="stat-value text-danger" id="stuRejectedCount">0</div>
+                <div class="stat-sub">Action required</div>
+              </div>
+              <div class="stat-icon red"><i class="fas fa-times-circle"></i></div>
+            </div>
+          </div>
+          <div class="col-6 col-xl-3">
+            <div class="stat-card">
+              <div>
+                <div class="stat-label">Unread Alerts</div>
+                <div class="stat-value" id="stuUnreadNotifs">0</div>
+                <div class="stat-sub">Department comments</div>
+              </div>
+              <div class="stat-icon sky"><i class="fas fa-bell"></i></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-4">
+          <div class="col-lg-8">
+            <div class="data-card">
+              <div class="data-card-header">
+                <div>
+                  <h6 class="fw-bold mb-0">Department Clearance Breakdown</h6>
+                  <small class="text-muted">Live status &amp; officer remarks across university units</small>
+                </div>
+                <a href="clearance-status.html" class="btn btn-sm btn-outline-navy">Full Tracker</a>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-custom">
+                  <thead>
+                    <tr>
+                      <th>Department</th>
+                      <th>Status</th>
+                      <th>Officer</th>
+                      <th>Comments</th>
+                      <th>Updated</th>
+                    </tr>
+                  </thead>
+                  <tbody id="studentDeptSummaryBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-4">
+            <div class="data-card h-100">
+              <div class="data-card-header">
+                <h6 class="fw-bold mb-0">Recent Notifications</h6>
+                <a href="notifications.html" class="small fw-semibold">View All</a>
+              </div>
+              <div id="studentRecentNotifs"></div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <div id="footerMount"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../js/api.js"></script>
+  <script src="../../js/auth.js"></script>
+  <script src="../../js/main.js"></script>
+  <script src="../../js/student/dashboard.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => StudentDashboard.init());
+  </script>
+</body>
+</html>

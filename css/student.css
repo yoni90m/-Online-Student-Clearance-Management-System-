@@ -1,0 +1,85 @@
+/* ==========================================================================
+   Student Dashboard, Clearance Tracker & Certificate Styles
+   ========================================================================== */
+
+.student-hero-banner {
+  background: linear-gradient(135deg, var(--navy-900) 0%, var(--navy-700) 100%);
+  color: var(--white);
+  border-radius: var(--radius-lg);
+  padding: 1.65rem 1.85rem;
+  margin-bottom: 1.5rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.student-hero-banner h3,
+.student-hero-banner h4 {
+  color: var(--white);
+}
+
+.clearance-progress-bar-wrap {
+  background: rgba(255, 255, 255, 0.16);
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.clearance-progress-bar-fill {
+  background: linear-gradient(90deg, var(--accent-400), #4ade80);
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+.dept-step-card {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 1.15rem;
+  background: var(--white);
+  height: 100%;
+  transition: var(--transition);
+}
+
+.dept-step-card:hover {
+  box-shadow: var(--shadow-sm);
+}
+
+.certificate-sheet {
+  border: 8px double var(--navy-900);
+  background: var(--white);
+  padding: 2.5rem;
+  border-radius: 8px;
+  position: relative;
+}
+
+.certificate-seal {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 3px dashed var(--navy-900);
+  background: var(--accent-50);
+  color: var(--navy-900);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.notification-item {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  transition: var(--transition);
+}
+
+.notification-item.unread {
+  background-color: var(--accent-50);
+  border-left: 4px solid var(--accent-500);
+}

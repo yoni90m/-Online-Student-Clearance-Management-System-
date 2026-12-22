@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>All Clearance Requests | Admin Console</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" />
+  <link href="../../css/style.css" rel="stylesheet" />
+  <link href="../../css/dashboard.css" rel="stylesheet" />
+  <link href="../../css/admin.css" rel="stylesheet" />
+</head>
+<body>
+  <div class="dashboard-wrapper">
+    <div id="sidebarMount"></div>
+    <div class="main-content">
+      <div id="navbarMount"></div>
+
+      <main class="page-body">
+        <div class="admin-filter-bar">
+          <div class="row g-2 align-items-center">
+            <div class="col-md-7">
+              <input type="search" class="form-control form-control-sm" id="reqSearchInput" placeholder="Search by Reference No, Student Name, ID, or Program..." />
+            </div>
+            <div class="col-md-5">
+              <select class="form-select form-select-sm" id="reqStatusFilter">
+                <option value="ALL">All Clearance Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="Rejected">Rejected</option>
+                <option value="Fully Cleared">Fully Cleared</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="data-card">
+          <div class="table-responsive">
+            <table class="table table-custom">
+              <thead>
+                <tr>
+                  <th>Reference</th>
+                  <th>Student</th>
+                  <th>Program</th>
+                  <th>Reason</th>
+                  <th>Progress</th>
+                  <th>Overall Status</th>
+                  <th class="text-end">Details</th>
+                </tr>
+              </thead>
+              <tbody id="allRequestsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+
+      <div id="footerMount"></div>
+    </div>
+  </div>
+
+  <!-- Inspect Modal -->
+  <div class="modal fade" id="inspectRequestModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" id="inspectModalTitle">Clearance Breakdown</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body" id="inspectModalBody"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-navy btn-sm" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../js/api.js"></script>
+  <script src="../../js/auth.js"></script>
+  <script src="../../js/main.js"></script>
+  <script src="../../js/admin/dashboard.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => AdminDashboard.initAllRequests());
+  </script>
+</body>
+</html>

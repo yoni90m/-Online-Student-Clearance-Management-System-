@@ -1,0 +1,30 @@
+# Node / React
+node_modules/
+react-app/node_modules/
+dist/
+react-app/dist/
+npm-debug.log*
+
+# Java / Maven / Spring Boot
+target/
+backend/target/
+.mvn/
+*.jar
+*.war
+*.class
+*.log
+
+# Environment & Secrets
+.env
+*.env.local
+.env.*
+
+# IDE & OS
+.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+
+

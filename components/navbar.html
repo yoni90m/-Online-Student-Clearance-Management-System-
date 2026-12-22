@@ -1,0 +1,54 @@
+<!-- Reusable Dashboard Top Navigation Bar Component -->
+<header class="topbar">
+  <div class="d-flex align-items-center gap-3 flex-grow-1">
+    <button class="btn btn-outline-secondary btn-sm d-lg-none" id="sidebarToggleBtn" type="button" aria-label="Toggle sidebar">
+      <i class="fas fa-bars"></i>
+    </button>
+    <div class="d-none d-sm-block">
+      <h6 class="mb-0 fw-bold text-navy" id="topbarPageTitle">Dashboard</h6>
+      <small class="text-muted" id="topbarPageSubtitle">Student Clearance Management System</small>
+    </div>
+    <div class="topbar-search ms-lg-4 d-none d-md-block">
+      <i class="fas fa-search"></i>
+      <input
+        type="search"
+        class="form-control form-control-sm"
+        id="globalSearchInput"
+        placeholder="Search students, IDs, departments..."
+        aria-label="Global search"
+        data-bs-toggle="tooltip"
+        data-bs-placement="bottom"
+        title="Filter records on this page by name, DBU ID, or department"
+      />
+    </div>
+  </div>
+
+  <div class="topbar-actions">
+    <a href="#" class="notif-btn" id="topbarNotifLink" data-bs-toggle="tooltip" data-bs-placement="bottom" title="View clearance notifications &amp; pending alerts" aria-label="Notifications">
+      <i class="fas fa-bell"></i>
+      <span class="notif-count-badge" id="topbarNotifBadge">0</span>
+    </a>
+
+    <div class="dropdown">
+      <button
+        class="user-pill dropdown-toggle border-1"
+        type="button"
+        data-bs-toggle="dropdown"
+        aria-expanded="false"
+      >
+        <img src="{{BASE}}assets/images/profile.png" alt="User avatar" id="topbarUserAvatar" />
+        <div class="text-start d-none sm-block d-sm-block">
+          <div class="user-pill-name" id="topbarUserName">User</div>
+          <div class="user-pill-role" id="topbarUserRole">Role</div>
+        </div>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-2">
+        <li>
+          <button class="dropdown-item py-2 text-danger fw-semibold" type="button" id="topbarLogoutBtn">
+            <i class="fas fa-sign-out-alt me-2"></i>Logout
+          </button>
+        </li>
+      </ul>
+    </div>
+  </div>
+</header>

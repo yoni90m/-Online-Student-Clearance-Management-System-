@@ -1,0 +1,47 @@
+/* ==========================================================================
+   Department Officer Dashboard & Approval Workbench Styles
+   ========================================================================== */
+
+.officer-dept-banner {
+  background: linear-gradient(125deg, var(--navy-950), var(--navy-800));
+  color: var(--white);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem 1.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.officer-dept-banner h3,
+.officer-dept-banner h4 {
+  color: var(--white);
+}
+
+.review-workbench-card {
+  background: var(--white);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+}
+
+.student-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 0.9rem;
+  background: var(--bg-muted);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 1rem;
+}
+
+.student-info-item small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.student-info-item span {
+  font-weight: 600;
+  color: var(--navy-900);
+  font-size: 0.9rem;
+}

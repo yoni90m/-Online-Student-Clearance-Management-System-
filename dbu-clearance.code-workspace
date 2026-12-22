@@ -1,0 +1,18 @@
+{
+    "folders": [
+        {
+            "name": "DBU Clearance (Root & Frontend)",
+            "path": "."
+        },
+        {
+            "name": "DBU Clearance Backend (Spring Boot)",
+            "path": "backend"
+        }
+    ],
+    "settings": {
+        "java.jdt.ls.java.home": "C:\\Program Files\\Java\\jdk-25.0.5",
+        "java.import.maven.enabled": true,
+        "java.configuration.updateBuildConfiguration": "automatic",
+        "maven.executable.path": "C:\\Program Files\\Java\\apache-maven-3.10.0\\bin\\mvn.cmd"
+    }
+}

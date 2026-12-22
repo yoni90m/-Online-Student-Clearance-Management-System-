@@ -1,0 +1,387 @@
+/* ==========================================================================
+   DBU Sign In & Sign Up Pages - Curved Wave + Campus Backdrop Design
+   ========================================================================== */
+
+.dbu-auth-body {
+  min-height: 100vh;
+  margin: 0;
+  position: relative;
+  overflow-x: hidden;
+  display: flex;
+  align-items: center;
+  background: url('../assets/images/university.jpg') center center / cover no-repeat fixed;
+}
+
+/* Soft daylight overlay over campus image */
+.dbu-auth-body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(7, 36, 94, 0.88) 0%,
+    rgba(11, 52, 128, 0.55) 42%,
+    rgba(255, 255, 255, 0.12) 100%
+  );
+  z-index: 0;
+}
+
+/* Curved Navy + Gold SVG Wave Backdrop (Desktop) */
+.dbu-wave-left {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 58%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.dbu-wave-left svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.dbu-wave-bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 115px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.dbu-wave-bottom svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.dbu-auth-shell {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  padding: 1.75rem 0;
+}
+
+/* Left Branding Column */
+.dbu-brand-hero {
+  color: #ffffff;
+  padding-right: 1.5rem;
+}
+
+.dbu-crest-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+
+.dbu-crest-badge {
+  width: 76px;
+  height: 76px;
+  border-radius: 18px;
+  background: #ffffff;
+  padding: 6px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dbu-crest-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.dbu-acronym {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 2.3rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  color: #ffffff;
+}
+
+.dbu-univ-name {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+  line-height: 1.25;
+}
+
+.dbu-hero-heading {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.6vw, 2.95rem);
+  font-weight: 800;
+  line-height: 1.12;
+  color: #ffffff;
+  margin-bottom: 0.75rem;
+}
+
+.dbu-hero-heading .highlight-gold {
+  color: #facc15;
+  display: block;
+}
+
+.dbu-hero-sub {
+  font-size: 1.05rem;
+  color: rgba(255, 255, 255, 0.9);
+  max-width: 380px;
+  margin-bottom: 1.1rem;
+}
+
+.dbu-gold-rule {
+  width: 110px;
+  height: 3.5px;
+  background: #facc15;
+  border-radius: 999px;
+  margin-bottom: 2rem;
+}
+
+.dbu-stakeholder-strip {
+  display: flex;
+  gap: 1.75rem;
+  margin-top: 2rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.dbu-stakeholder-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.dbu-stakeholder-item i {
+  color: #facc15;
+  font-size: 1.05rem;
+}
+
+/* Right Floating Sign-In Card */
+.dbu-login-card {
+  background: #ffffff;
+  border-radius: 22px;
+  box-shadow: 0 22px 55px rgba(7, 29, 73, 0.3);
+  padding: 2rem 2.15rem 1.75rem;
+  max-width: 500px;
+  margin-left: auto;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+}
+
+.dbu-card-header-row {
+  display: flex;
+  align-items: center;
+  gap: 0.95rem;
+  margin-bottom: 1.35rem;
+}
+
+.dbu-header-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #0a2d6e;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  flex-shrink: 0;
+  box-shadow: 0 6px 14px rgba(10, 45, 110, 0.25);
+}
+
+.dbu-card-header-row h2 {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #0a2d6e;
+  margin: 0;
+}
+
+.dbu-card-header-row p {
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+  margin: 0.1rem 0 0;
+}
+
+/* 3-Role Pill Tabs */
+.role-selector-pills {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.65rem;
+  padding-bottom: 0.85rem;
+  margin-bottom: 1.15rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.role-pill-btn {
+  border: 1px solid #e2e8f0;
+  background: #f1f5f9;
+  color: #0f2942;
+  border-radius: 10px;
+  padding: 0.62rem 0.5rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+  text-align: center;
+  position: relative;
+}
+
+.role-pill-btn i {
+  font-size: 1.05rem;
+  margin-bottom: 0.25rem;
+  color: #0a2d6e;
+}
+
+.role-pill-btn.active {
+  background: linear-gradient(135deg, #0057d9, #1d6ef2);
+  border-color: #0057d9;
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgba(0, 87, 217, 0.26);
+}
+
+.role-pill-btn.active i {
+  color: #ffffff;
+}
+
+.role-pill-btn.active::after {
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: -14px;
+  height: 2.5px;
+  background: #0057d9;
+  border-radius: 999px;
+}
+
+/* Clean Input Groups */
+.dbu-input-group {
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  overflow: hidden;
+  transition: var(--transition);
+  background: #ffffff;
+}
+
+.dbu-input-group:focus-within {
+  border-color: #0057d9;
+  box-shadow: 0 0 0 0.2rem rgba(0, 87, 217, 0.14);
+}
+
+.dbu-input-group .input-group-text {
+  background: #f8fafc;
+  border: none;
+  color: #0a2d6e;
+  padding: 0.7rem 0.85rem;
+}
+
+.dbu-input-group .form-control {
+  border: none;
+  box-shadow: none !important;
+  padding: 0.68rem 0.75rem;
+  font-size: 0.92rem;
+}
+
+.dbu-input-group .btn-eye {
+  border: none;
+  background: transparent;
+  color: #475569;
+  padding: 0 0.85rem;
+}
+
+.btn-dbu-signin {
+  background: linear-gradient(135deg, #072764, #0d3b8e);
+  border: none;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 1rem;
+  border-radius: 10px;
+  padding: 0.72rem 1.25rem;
+  transition: var(--transition);
+  box-shadow: 0 8px 18px rgba(7, 39, 100, 0.28);
+}
+
+.btn-dbu-signin:hover {
+  background: linear-gradient(135deg, #051d4d, #0a2f73);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* Try Demo Accounts Box */
+.demo-credentials-box {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  padding: 0.85rem 0.95rem;
+}
+
+.demo-credentials-box .quick-demo-btn {
+  background: #ffffff;
+  border: 1px solid #93c5fd;
+  color: #0a2d6e;
+  font-size: 0.76rem;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 0.38rem 0.55rem;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.demo-credentials-box .quick-demo-btn:hover {
+  background: #dbeafe;
+  border-color: #2563eb;
+}
+
+.demo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.45rem;
+  margin-top: 0.55rem;
+}
+
+@media (max-width: 991.98px) {
+  .dbu-wave-left,
+  .dbu-wave-bottom {
+    display: none;
+  }
+  .dbu-auth-body::before {
+    background: linear-gradient(160deg, rgba(7, 36, 94, 0.92), rgba(13, 59, 142, 0.85));
+  }
+  .dbu-login-card {
+    margin: 0 auto;
+  }
+  .dbu-brand-hero {
+    text-align: center;
+    padding-right: 0;
+    margin-bottom: 1.5rem;
+  }
+  .dbu-crest-row,
+  .dbu-stakeholder-strip {
+    justify-content: center;
+  }
+  .dbu-hero-sub {
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .dbu-gold-rule {
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .dbu-login-card {
+    padding: 1.4rem 1.15rem;
+  }
+  .demo-grid {
+    grid-template-columns: 1fr;
+  }
+}
