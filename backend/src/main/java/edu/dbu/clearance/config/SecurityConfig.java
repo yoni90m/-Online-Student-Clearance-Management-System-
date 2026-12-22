@@ -94,6 +94,9 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/clearances/student/**").hasAnyRole("STUDENT", "DEPARTMENT_OFFICER", "ADMIN")
                 .requestMatchers("/api/v1/notifications/**").hasAnyRole("STUDENT", "DEPARTMENT_OFFICER", "ADMIN")
 
+                // Protect all remaining API endpoints while allowing bundled React static assets & SPA routes
+                .requestMatchers("/api/**").authenticated()
+                .requestMatchers(HttpMethod.GET, "/**").permitAll()
                 .anyRequest().authenticated()
             )
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);

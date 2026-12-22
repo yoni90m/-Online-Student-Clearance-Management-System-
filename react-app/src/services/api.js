@@ -1,6 +1,6 @@
 /**
  * React REST API Service & DBU Demo Store
- * Toggle USE_LOCAL_DEMO_DATA = false when Java Spring Boot + MySQL backend is live.
+ * Toggle USE_LOCAL_DEMO_DATA = false (or build with VITE_USE_LOCAL_DEMO_DATA=false) when Java Spring Boot + Supabase PostgreSQL backend is live.
  */
 
 export const API_CONFIG = {

@@ -1,22 +1,23 @@
-# DBU Student Clearance Management System — Java Spring Boot & MySQL Backend
+# DBU Student Clearance Management System — Java Spring Boot & Supabase PostgreSQL Backend
 
-This folder contains the complete **Spring Boot 3 + Spring Data JPA + Spring Security (JWT) + MySQL 8** REST API for Debre Berhan University (`edu.dbu:clearance-backend`).
+This folder contains the complete **Spring Boot 3 + Spring Data JPA + Spring Security (JWT) + Supabase PostgreSQL** REST API for Debre Berhan University (`edu.dbu:clearance-backend`).
 
 ## Prerequisites
-- **Java JDK 21+** (verified with `jdk-25.0.5` targeting Java 21)
-- **Apache Maven 3.9+** (`apache-maven-3.10.0`)
-- **MySQL Server 8.0** running on `localhost:3306`
+- **Java JDK 21+**
+- **Apache Maven 3.9+**
+- A **Supabase** project (or local PostgreSQL 16+)
 
 ## Quick Start
 
-1. **Configure MySQL Credentials:**
-   Edit `src/main/resources/application.properties` (or set `MYSQL_PASSWORD` environment variable):
-   ```properties
-   spring.datasource.username=root
-   spring.datasource.password=your_mysql_password
+1. **Configure Supabase PostgreSQL Credentials:**
+   Copy `.env.example` in the repository root to `.env` (or export environment variables):
+   ```env
+   SPRING_DATASOURCE_URL=jdbc:postgresql://aws-0-<region>.pooler.supabase.com:6543/postgres?sslmode=require&prepareThreshold=0
+   SPRING_DATASOURCE_USERNAME=postgres.<your-project-ref>
+   SPRING_DATASOURCE_PASSWORD=<your-supabase-db-password>
    ```
-   Hibernate automatically creates `dbu_clearance_db` (via `createDatabaseIfNotExist=true`), builds all tables, and `DataSeeder` populates initial DBU departments, officers, students, clearance requests, lent materials, and BCrypt user accounts on first boot.
-   *(An explicit DDL script is also included in `src/main/resources/schema.sql`.)*
+   Hibernate (`ddl-auto=update`) builds all tables automatically, and `DataSeeder` populates initial DBU colleges, academic departments, clearance units, officers, students, clearance requests, lent materials, and BCrypt user accounts on first boot.
+   *(An explicit DDL script with recommended indexes and Supabase Row-Level Security hardening is included in `src/main/resources/schema.sql`.)*
 
 2. **Run the Spring Boot API:**
    ```powershell
@@ -25,12 +26,11 @@ This folder contains the complete **Spring Boot 3 + Spring Data JPA + Spring Sec
    ```
    The REST API starts on `http://localhost:8080/api/v1`.
 
-3. **Connect the React / Static Frontend:**
-   - In `react-app/src/services/api.js` (and `js/api.js` for the static version), set:
-     ```js
-     USE_LOCAL_DEMO_DATA: false
-     ```
-   - Start React (`cd react-app && npm.cmd run dev`) on `http://localhost:5173/`.
+3. **Run Both Frontend & Backend in One Container:**
+   From the repository root:
+   ```powershell
+   docker compose up --build -d
+   ```
 
 ## Seeded Demo Login Passwords (BCrypt Hashed)
 - **Admin:** `admin@dbu.edu.et` / `Admin@2026`

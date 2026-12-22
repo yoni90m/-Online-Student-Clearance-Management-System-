@@ -1,17 +1,17 @@
-﻿/**
+/**
  * api.js
  * ---------------------------------------------------------------------------
  * Centralized REST API client & Frontend Demo Data Store for Debre Berhan University.
  *
- * Java + MySQL Backend Integration Guide:
- * 1. Deploy your Java (Spring Boot / Jakarta EE) REST API on port 8080 (or update BASE_URL).
+ * Java + Supabase PostgreSQL Backend Integration Guide:
+ * 1. Deploy your Java (Spring Boot) REST API on port 8080 (or update BASE_URL).
  * 2. Set API_CONFIG.USE_LOCAL_DEMO_DATA = false.
  * 3. Every ApiService method below maps 1-to-1 to REST endpoints under /api/v1/*.
  */
 
 const API_CONFIG = {
   BASE_URL: 'http://localhost:8080/api/v1',
-  USE_LOCAL_DEMO_DATA: true, // Toggle to false once Java REST API + MySQL backend is live
+  USE_LOCAL_DEMO_DATA: true, // Toggle to false once Java REST API + Supabase PostgreSQL backend is live
   STORAGE_KEY: 'dbu_clear_demo_db_v2',
   TOKEN_KEY: 'dbu_clear_jwt_token',
   SESSION_KEY: 'dbu_clear_active_user'
