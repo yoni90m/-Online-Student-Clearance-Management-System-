@@ -1,0 +1,324 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+\definecolor{dbunavy}{HTML}{0F2942}
+\definecolor{dbublue}{HTML}{2B8CEE}
+\definecolor{codebg}{HTML}{F6F8FA}
+\definecolor{bordergray}{HTML}{D0D7DE}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=dbunavy,
+    urlcolor=dbublue,
+    citecolor=dbunavy,
+    pdftitle={DBU Online Student Clearance Management System - Project Report},
+    pdfauthor={DBU Software Engineering Group}
+}
+
+\titleformat{\section}{\Large\bfseries\color{dbunavy}}{\thesection}{0.75em}{}[\titlerule]
+\titleformat{\subsection}{\large\bfseries\color{dbunavy}}{\thesubsection}{0.6em}{}
+
+\lstset{
+    backgroundcolor=\color{codebg},
+    frame=single,
+    rulecolor=\color{bordergray},
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    columns=fullflexible,
+    keepspaces=true,
+    showstringspaces=false
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small Debre Berhan University --- College of Computing}
+\rhead{\small Software Engineering Tools and Practices}
+\cfoot{\thepage}
+
+\begin{document}
+
+% ==============================================================================
+% TITLE PAGE
+% ==============================================================================
+\begin{titlepage}
+    \centering
+    \vspace*{1.2cm}
+    {\LARGE\bfseries\color{dbunavy} DEBRE BERHAN UNIVERSITY \par}
+    \vspace{0.25cm}
+    {\Large\bfseries COLLEGE OF COMPUTING \par}
+    \vspace{0.15cm}
+    {\large Department of Software Engineering \par}
+    \vspace{0.4cm}
+    \rule{\textwidth}{1.5pt}
+    \vspace{0.8cm}
+
+    {\large Course: \textbf{Software Engineering Tools and Practices} \par}
+    \vspace{0.6cm}
+    {\Huge\bfseries\color{dbunavy} Debre Berhan University Online Student Clearance Management System (\texttt{DBU Clear}) \par}
+    \vspace{0.5cm}
+    {\large Project Documentation, Team Workflow, Testing, CI/CD Pipeline, and Deployment Report \par}
+    \vspace{1.0cm}
+
+    \begin{tabular}{@{}p{0.08\textwidth}p{0.34\textwidth}p{0.22\textwidth}p{0.28\textwidth}@{}}
+        \toprule
+        \textbf{No.} & \textbf{Group Member Name} & \textbf{Student ID} & \textbf{Assigned Role / Branch} \\
+        \midrule
+        1 & {[Member 1 Name]} & {[DBU ID]} & \texttt{feature/auth-security} \\
+        2 & {[Member 2 Name]} & {[DBU ID]} & \texttt{feature/student-portal} \\
+        3 & {[Member 3 Name]} & {[DBU ID]} & \texttt{feature/department-materials} \\
+        4 & {[Member 4 Name]} & {[DBU ID]} & \texttt{feature/admin-reports} \\
+        5 & {[Member 5 Name]} & {[DBU ID]} & \texttt{feature/devops-ci-docker} \\
+        \bottomrule
+    \end{tabular}
+
+    \vspace{1.2cm}
+    \begin{flushleft}
+        \textbf{GitHub Repository:} \url{https://github.com/yoni90m/-online-clearance-ManagmenetSystem-} \\
+        \textbf{Jira Project Board:} \texttt{[Insert Jira Project URL --- Key: DBU]} \\
+        \textbf{Deployed Application:} \texttt{[Insert Live Render / Docker URL]} \\
+        \textbf{Instructor:} \texttt{[Instructor Name]}
+    \end{flushleft}
+
+    \vfill
+    {\large Debre Berhan, Ethiopia \\ December 2026 \par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ==============================================================================
+% 1. PROJECT TITLE SELECTION & PROBLEM STATEMENT
+% ==============================================================================
+\section{Project Title Selection and Problem Statement}
+
+\subsection{Selected Project Title}
+\textbf{Debre Berhan University Online Student Clearance Management System (\texttt{DBU Clear})}.
+
+\subsection{Problem Addressed}
+Traditional student clearance at Debre Berhan University relies on physical paper forms that graduating or withdrawing students must carry across multiple campus offices (Main Library, Finance \& Student Billing, Office of the Registrar, Student Dormitory \& Housing, ICT Directorate, Student Cafeteria \& Services, and Book Store). This manual process causes:
+\begin{itemize}[leftmargin=*]
+    \item Long queues and repeated trips across campus buildings during peak clearance periods.
+    \item Lost or damaged clearance forms with no centralized audit trail.
+    \item Delayed verification of borrowed university property (textbooks, dorm keys, lab equipment, or unpaid fees).
+    \item Manual sorting and archiving of completed clearance records at the Registrar's Office.
+\end{itemize}
+
+\subsection{Intended Users (Actors)}
+The system enforces role-based access control across three primary user roles:
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Students (\texttt{STUDENT}):} Register with university credentials, submit clearance requests, monitor real-time departmental approval/rejection status, resubmit rejected steps with remarks, receive notifications, and print/download their final Clearance Certificate.
+    \item \textbf{Department Officers (\texttt{DEPARTMENT\_OFFICER}):} Manage unit-level lent materials (CRUD and central database sync), inspect assigned student clearance requests, approve or reject steps with comments, and review processed clearance history.
+    \item \textbf{Administrator / Registrar (\texttt{ADMIN}):} Manage student records, colleges and academic departments, clearance units, officer accounts, clearance open/close window settings, system-wide clearance requests, Registrar archiving, and audit/analytics reports.
+\end{enumerate}
+
+\subsection{Feasibility and Scope}
+The project is scoped around a clear, realistic domain model (12 relational database tables, 11 REST controller modules, and a responsive React single-page application) delivered incrementally through modular branches and verified by automated unit tests and container builds.
+
+% ==============================================================================
+% 2. SYSTEM ARCHITECTURE & TECHNICAL DESIGN
+% ==============================================================================
+\section{System Architecture and Technical Implementation}
+
+\subsection{Technology Stack}
+\begin{table}[h!]
+    \centering
+    \begin{tabular}{@{}p{0.26\textwidth}p{0.68\textwidth}@{}}
+        \toprule
+        \textbf{Layer} & \textbf{Technologies and Key Components} \\
+        \midrule
+        Frontend SPA & React 18, Vite 5, Bootstrap 5, React-Bootstrap 2, React Router DOM 6, Font Awesome 6 (\texttt{react-app/}) \\
+        Backend REST API & Java 21, Spring Boot 3.4.5, Spring Web, Spring Security (stateless JWT via JJWT 0.12.6), Spring Data JPA / Hibernate (\texttt{backend/}) \\
+        Database & Supabase PostgreSQL (Session/Transaction Pooler over SSL, HikariCP connection pooling, Row-Level Security hardening in \texttt{schema.sql}) \\
+        Containerization & Unified multi-stage \texttt{Dockerfile} bundling React \texttt{dist/} into Spring Boot static resources (\texttt{SpaWebConfig.java}) on port \texttt{8080} \\
+        CI/CD \& Hosting & GitHub Actions (\texttt{.github/workflows/ci-cd.yml}), Docker Compose (\texttt{docker-compose.yml}), Render Blueprint (\texttt{render.yaml}) \\
+        \bottomrule
+    \end{tabular}
+    \caption{Technology stack of the DBU Student Clearance Management System.}
+\end{table}
+
+\subsection{Implemented Frontend Pages (\texttt{react-app/src/pages/})}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Public \& Auth:} \texttt{HomePage.jsx}, \texttt{LoginPage.jsx}, \texttt{RegisterPage.jsx}, \texttt{ProfilePage.jsx}, \texttt{SettingsPage.jsx}.
+    \item \textbf{Student Portal:} \texttt{StudentDashboard.jsx}, \texttt{StudentProfile.jsx}, \texttt{SubmitClearance.jsx}, \texttt{ClearanceStatus.jsx}, \texttt{NotificationsPage.jsx}.
+    \item \textbf{Department Officer Portal:} \texttt{OfficerDashboard.jsx}, \texttt{StudentRequests.jsx}, \texttt{ApproveClearance.jsx}, \texttt{LentMaterials.jsx}, \texttt{ProcessedHistory.jsx}.
+    \item \textbf{Admin / Registrar Portal:} \texttt{AdminDashboard.jsx}, \texttt{ManageStudents.jsx}, \texttt{ManageDepartments.jsx}, \texttt{ManageOfficers.jsx}, \texttt{ClearanceRequests.jsx}, \texttt{ReportsPage.jsx}.
+\end{itemize}
+
+\subsection{Implemented REST API Modules (\texttt{/api/v1})}
+\begin{longtable}{@{}p{0.30\textwidth}p{0.64\textwidth}@{}}
+    \toprule
+    \textbf{Controller} & \textbf{Base Route and Responsibilities} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Controller} & \textbf{Base Route and Responsibilities} \\
+    \midrule
+    \endhead
+    \texttt{AuthController} & \texttt{/api/v1/auth} --- Login, student registration, password change/recovery, admin reset, next student ID \\
+    \texttt{PublicController} & \texttt{/api/v1/public} --- Aggregate public statistics (\texttt{/stats}) without exposing student PII \\
+    \texttt{AcademicController} & \texttt{/api/v1/academics} --- Colleges and academic departments CRUD \\
+    \texttt{StudentController} & \texttt{/api/v1/students} --- Student directory and profile CRUD \\
+    \texttt{DepartmentController} & \texttt{/api/v1/departments} --- Clearance units configuration \\
+    \texttt{OfficerController} & \texttt{/api/v1/officers} --- Department officer accounts and \texttt{/me} profile \\
+    \texttt{ClearanceController} & \texttt{/api/v1/clearances} --- Submit, review (\texttt{PATCH /\{id\}/review}), resubmit (\texttt{PATCH /\{id\}/resubmit}), verify certificates \\
+    \texttt{MaterialController} & \texttt{/api/v1/materials} --- Lent materials CRUD and central DB sync (\texttt{/upload-central}) \\
+    \texttt{NotificationController} & \texttt{/api/v1/notifications} --- Student notifications and read-status updates \\
+    \texttt{ClearanceSettingsController} & \texttt{/api/v1/settings/clearance} --- Clearance window open/close schedule and notice \\
+    \texttt{ReportController} & \texttt{/api/v1/reports} --- System audit and activity logs (\texttt{/activities}) \\
+    \bottomrule
+\end{longtable}
+
+\subsection{Database Schema and Supabase Security}
+The PostgreSQL schema (\texttt{backend/src/main/resources/schema.sql}) defines 12 tables: \texttt{colleges}, \texttt{academic\_departments}, \texttt{user\_accounts}, \texttt{departments}, \texttt{students}, \texttt{department\_officers}, \texttt{clearance\_requests}, \texttt{department\_reviews}, \texttt{lent\_materials}, \texttt{notifications}, \texttt{activity\_logs}, and \texttt{clearance\_settings}. Query indexes support frequent lookups (such as \texttt{student\_id}, \texttt{department\_id}, and \texttt{clearance\_request\_id}), and Row-Level Security (RLS) is enabled with \texttt{anon}/\texttt{authenticated} privileges revoked so tables in \texttt{public} are never directly exposed via Supabase's public Data API.
+
+% ==============================================================================
+% 3. PROJECT PLANNING AND MANAGEMENT (JIRA)
+% ==============================================================================
+\section{Project Planning and Management (Jira)}
+
+The team organized work using a Jira Software board (Project Key: \texttt{DBU}) with five workflow columns:
+\begin{center}
+    \textbf{To Do} $\rightarrow$ \textbf{In Progress} $\rightarrow$ \textbf{Code Review (PR)} $\rightarrow$ \textbf{Testing} $\rightarrow$ \textbf{Done}
+\end{center}
+
+\begin{table}[h!]
+    \centering
+    \begin{tabular}{@{}p{0.15\textwidth}p{0.13\textwidth}p{0.25\textwidth}p{0.39\textwidth}@{}}
+        \toprule
+        \textbf{Member} & \textbf{Jira Key} & \textbf{Git Branch} & \textbf{Assigned Feature / Deliverable} \\
+        \midrule
+        Member 1 & \texttt{DBU-101} & \texttt{feature/auth-security} & Login, Registration, Password Recovery, JWT (\texttt{JwtService}, \texttt{SecurityConfig}) \\
+        Member 2 & \texttt{DBU-102} & \texttt{feature/student-portal} & Student Dashboard, Submit Clearance, Status Tracker, Certificate Print, Notifications \\
+        Member 3 & \texttt{DBU-103} & \texttt{feature/department-materials} & Officer Desk, Approve/Reject Rules, Lent Materials CRUD, Central Sync \\
+        Member 4 & \texttt{DBU-104} & \texttt{feature/admin-reports} & Admin Dashboard, Student/Dept/Officer Management, Reports \& Charts \\
+        Member 5 & \texttt{DBU-105} & \texttt{feature/devops-ci-docker} & Home Carousel, Unified \texttt{Dockerfile}, Supabase Config, CI/CD, JUnit Tests \\
+        \bottomrule
+    \end{tabular}
+    \caption{Jira task breakdown and feature branch ownership.}
+\end{table}
+
+\subsection{Tracking Evidence for Assessment}
+\begin{itemize}[leftmargin=*]
+    \item Export or capture screenshots of the Jira Kanban/Scrum board showing transitions across columns.
+    \item Reference Jira issue keys in commit messages (for example, \texttt{DBU-102: implement student clearance status tracker}) so commits link directly to Jira tasks.
+\end{itemize}
+
+% ==============================================================================
+% 4. GIT AND GITHUB COLLABORATION WORKFLOW
+% ==============================================================================
+\section{Git and GitHub Collaboration Workflow}
+
+\subsection{Repository and Branching Strategy}
+All source code is hosted in the shared GitHub repository:
+\begin{center}
+    \url{https://github.com/yoni90m/-online-clearance-ManagmenetSystem-}
+\end{center}
+Each team member works on a dedicated feature branch created from \texttt{main}, commits incremental changes with descriptive messages, opens a Pull Request (PR) for peer review, resolves any merge conflicts against \texttt{origin/main}, and merges into \texttt{main}.
+
+\begin{lstlisting}[language=bash,caption={Standard team branching, PR, and conflict resolution workflow.}]
+# 1. Create a feature branch from updated main
+git checkout main
+git pull origin main
+git checkout -b feature/student-portal
+
+# 2. Commit incrementally and push to GitHub
+git add .
+git commit -m "DBU-102: implement clearance status tracker and certificate view"
+git push -u origin feature/student-portal
+
+# 3. Sync with main and resolve merge conflicts if needed
+git fetch origin
+git merge origin/main
+# Resolve conflict markers, then stage and commit:
+git add .
+git commit -m "chore: resolve merge conflict with main"
+git push
+\end{lstlisting}
+
+\subsection{Documentation and Environment Setup}
+Repository documentation is maintained in \texttt{README.md}, \texttt{backend/README.md}, \texttt{PROJECT\_SUBMISSION\_GUIDE.md}, and \texttt{.env.example} (with \texttt{.gitignore} ensuring local secrets in \texttt{.env} are never committed).
+
+% ==============================================================================
+% 5. TESTING PROCESS
+% ==============================================================================
+\section{Testing Process and Verification}
+
+\subsection{Backend Automated Unit Tests (JUnit 5 + Mockito)}
+Backend business logic and security primitives are verified in \texttt{backend/src/test/java/edu/dbu/clearance/ClearanceServiceTest.java} using \texttt{spring-boot-starter-test} (JUnit 5 + Mockito mocks for repositories):
+
+\begin{longtable}{@{}p{0.44\textwidth}p{0.50\textwidth}@{}}
+    \toprule
+    \textbf{Test Method} & \textbf{Verified Behavior} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Test Method} & \textbf{Verified Behavior} \\
+    \midrule
+    \endhead
+    \texttt{jwtTokenShouldGenerateAndParseClaims} & Validates JWT signing and claim extraction (\texttt{JwtService}) \\
+    \texttt{passwordEncoderShouldHashAndMatch} & Validates BCrypt password hashing and matching \\
+    \texttt{approveShouldFailWhenStudentHasUnreturnedMaterial} & Enforces \texttt{HTTP 409 Conflict} when a student holds \texttt{Unreturned} lent material \\
+    \texttt{approveAllDepartmentsShouldMarkFullyClearedAndArchive} & Verifies automatic \texttt{Fully Cleared} transition, certificate generation, and Registrar archiving \\
+    \texttt{submitRequestShouldRouteToAssignedDepartmentOfficer} & Verifies routing of new clearance requests to the student's active academic department officer \\
+    \texttt{fullDepartmentBasedClearanceWorkflowTest} & Tests end-to-end rejection $\rightarrow$ resubmission $\rightarrow$ approval state transitions \\
+    \texttt{submitShouldFailWhenClearanceWindowIsClosed} & Enforces \texttt{HTTP 403 Forbidden} when \texttt{ClearanceSettings.open} is \texttt{false} \\
+    \bottomrule
+\end{longtable}
+
+\begin{lstlisting}[language=bash,caption={Local verification commands and observed test summary.}]
+# Backend unit tests (7 passed, 0 failures, 0 skipped)
+cd backend
+mvn.cmd test
+
+# Frontend production bundle check
+cd ../react-app
+npm.cmd run build
+\end{lstlisting}
+
+% ==============================================================================
+% 6. CI/CD PIPELINE AND DEPLOYMENT
+% ==============================================================================
+\section{CI/CD Pipeline and Application Deployment}
+
+\subsection{GitHub Actions CI/CD Workflow}
+The CI/CD pipeline in \texttt{.github/workflows/ci-cd.yml} runs automatically on every \texttt{push} and \texttt{pull\_request} targeting \texttt{main} or \texttt{develop}:
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{\texttt{backend} job:} Configures JDK 21 (Temurin) with Maven caching, executes \texttt{mvn -B test}, builds the Spring Boot JAR (\texttt{mvn -B package -DskipTests}), and uploads the JAR artifact.
+    \item \textbf{\texttt{frontend} job:} Configures Node.js 22, runs \texttt{npm ci} and \texttt{npm run build} with \texttt{VITE\_API\_BASE\_URL=/api/v1} and \texttt{VITE\_USE\_LOCAL\_DEMO\_DATA=false}, and uploads \texttt{react-app/dist}.
+    \item \textbf{\texttt{docker-verify} job:} After both \texttt{backend} and \texttt{frontend} succeed on \texttt{main} pushes or pull requests, builds the unified root \texttt{Dockerfile} using Docker Buildx to verify full-stack container packaging.
+\end{enumerate}
+
+\subsection{Unified Single-Container Deployment with Supabase PostgreSQL}
+The root \texttt{Dockerfile} uses a three-stage build (\texttt{node:22-alpine} $\rightarrow$ \texttt{maven:3.9-eclipse-temurin-21-alpine} $\rightarrow$ \texttt{eclipse-temurin:21-jre-alpine}) so both the React SPA and Spring Boot API run together on a single port (\texttt{8080}) without cross-origin issues.
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Local Docker Compose:} Configured via \texttt{docker-compose.yml} reading Supabase credentials from \texttt{.env}.
+    \item \textbf{Cloud Deployment (Render):} Configured via \texttt{render.yaml} with health check \texttt{/api/v1/public/stats} connected to Supabase PostgreSQL over SSL.
+\end{itemize}
+
+% ==============================================================================
+% 7. DEMONSTRATION EVIDENCE CHECKLIST
+% ==============================================================================
+\section{Practical Demonstration Checklist}
+During the final evaluation, the group demonstrates:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Jira Board:} Active tasks, assignments, status history, and commit links.
+    \item \textbf{GitHub Repository:} Commit history, member feature branches, Pull Requests, and merged \texttt{main} branch.
+    \item \textbf{Testing Process:} Live execution of \texttt{mvn test} showing all 7 JUnit/Mockito tests passing and \texttt{npm run build} succeeding.
+    \item \textbf{CI/CD Pipeline:} Green workflow runs in the GitHub Actions tab from \texttt{.github/workflows/ci-cd.yml}.
+    \item \textbf{Deployed Application:} Live unified application backed by Supabase PostgreSQL demonstrating student clearance submission, officer material verification/approval, and final clearance certificate generation.
+\end{itemize}
+
+\end{document}
