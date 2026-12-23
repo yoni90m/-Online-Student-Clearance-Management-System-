@@ -1,5 +1,8 @@
 name: DBU Clearance CI/CD Pipeline
 
+permissions:
+  contents: read
+
 on:
   push:
     branches:
@@ -30,7 +33,7 @@ jobs:
           java-version: "21"
           cache: maven
 
-      - name: Run JUnit 5 & Mockito unit tests
+      - name: Run JUnit 5, Mockito & MockMvc tests
         run: mvn -B test
 
       - name: Package Spring Boot JAR
@@ -43,7 +46,7 @@ jobs:
           path: backend/target/*.jar
 
   frontend:
-    name: Frontend Build (React + Vite)
+    name: Frontend Lint, Test & Build (ESLint + Vitest + Vite)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -61,6 +64,12 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Run ESLint code-quality check
+        run: npm run lint
+
+      - name: Run Vitest unit & component tests
+        run: npm test
 
       - name: Build production bundle
         env:
@@ -96,3 +105,20 @@ jobs:
           build-args: |
             VITE_API_BASE_URL=/api/v1
             VITE_USE_LOCAL_DEMO_DATA=false
+
+  deploy:
+    name: Auto-Deploy Approved Main Branch to Render
+    needs: [backend, frontend, docker-verify]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render Deploy Hook (using GitHub Secret)
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "::notice::RENDER_DEPLOY_HOOK_URL secret is not configured yet. Add it under GitHub Settings -> Secrets and variables -> Actions to enable automatic Render deployment."
+            exit 0
+          fi
+          curl -fsSL -X POST "$RENDER_DEPLOY_HOOK_URL"
+          echo "Triggered Render deployment successfully."

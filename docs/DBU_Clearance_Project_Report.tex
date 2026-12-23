@@ -55,7 +55,7 @@
 % ==============================================================================
 \begin{titlepage}
     \centering
-    \vspace*{1.2cm}
+    \vspace*{1.1cm}
     {\LARGE\bfseries\color{dbunavy} DEBRE BERHAN UNIVERSITY \par}
     \vspace{0.25cm}
     {\Large\bfseries COLLEGE OF COMPUTING \par}
@@ -63,16 +63,16 @@
     {\large Department of Software Engineering \par}
     \vspace{0.4cm}
     \rule{\textwidth}{1.5pt}
-    \vspace{0.8cm}
+    \vspace{0.7cm}
 
     {\large Course: \textbf{Software Engineering Tools and Practices} \par}
-    \vspace{0.6cm}
-    {\Huge\bfseries\color{dbunavy} Debre Berhan University Online Student Clearance Management System (\texttt{DBU Clear}) \par}
     \vspace{0.5cm}
-    {\large Project Documentation, Team Workflow, Testing, CI/CD Pipeline, and Deployment Report \par}
-    \vspace{1.0cm}
+    {\Huge\bfseries\color{dbunavy} Debre Berhan University Online Student Clearance Management System (\texttt{DBU Clear}) \par}
+    \vspace{0.45cm}
+    {\large Project Documentation: Planning, Git Collaboration, Testing, CI/CD, and Cloud Deployment \par}
+    \vspace{0.9cm}
 
-    \begin{tabular}{@{}p{0.08\textwidth}p{0.34\textwidth}p{0.22\textwidth}p{0.28\textwidth}@{}}
+    \begin{tabular}{@{}p{0.07\textwidth}p{0.34\textwidth}p{0.21\textwidth}p{0.30\textwidth}@{}}
         \toprule
         \textbf{No.} & \textbf{Group Member Name} & \textbf{Student ID} & \textbf{Assigned Role / Branch} \\
         \midrule
@@ -84,11 +84,11 @@
         \bottomrule
     \end{tabular}
 
-    \vspace{1.2cm}
+    \vspace{1.1cm}
     \begin{flushleft}
         \textbf{GitHub Repository:} \url{https://github.com/yoni90m/-online-clearance-ManagmenetSystem-} \\
         \textbf{Jira Project Board:} \texttt{[Insert Jira Project URL --- Key: DBU]} \\
-        \textbf{Deployed Application:} \texttt{[Insert Live Render / Docker URL]} \\
+        \textbf{Deployed Application URL:} \texttt{[Insert Live Render URL, e.g., https://dbu-clearance-app.onrender.com]} \\
         \textbf{Instructor:} \texttt{[Instructor Name]}
     \end{flushleft}
 
@@ -124,38 +124,31 @@ The system enforces role-based access control across three primary user roles:
     \item \textbf{Administrator / Registrar (\texttt{ADMIN}):} Manage student records, colleges and academic departments, clearance units, officer accounts, clearance open/close window settings, system-wide clearance requests, Registrar archiving, and audit/analytics reports.
 \end{enumerate}
 
-\subsection{Feasibility and Scope}
-The project is scoped around a clear, realistic domain model (12 relational database tables, 11 REST controller modules, and a responsive React single-page application) delivered incrementally through modular branches and verified by automated unit tests and container builds.
+\subsection{Main Features and Scope}
+The system is scoped around a modular full-stack architecture (12 PostgreSQL tables, 11 Spring Boot REST controllers, and 21 React page components) divided cleanly among team members for incremental delivery.
 
 % ==============================================================================
-% 2. SYSTEM ARCHITECTURE & TECHNICAL DESIGN
+% 2. SYSTEM ARCHITECTURE & TECHNICAL IMPLEMENTATION
 % ==============================================================================
 \section{System Architecture and Technical Implementation}
 
 \subsection{Technology Stack}
 \begin{table}[h!]
     \centering
-    \begin{tabular}{@{}p{0.26\textwidth}p{0.68\textwidth}@{}}
+    \begin{tabular}{@{}p{0.25\textwidth}p{0.69\textwidth}@{}}
         \toprule
         \textbf{Layer} & \textbf{Technologies and Key Components} \\
         \midrule
         Frontend SPA & React 18, Vite 5, Bootstrap 5, React-Bootstrap 2, React Router DOM 6, Font Awesome 6 (\texttt{react-app/}) \\
         Backend REST API & Java 21, Spring Boot 3.4.5, Spring Web, Spring Security (stateless JWT via JJWT 0.12.6), Spring Data JPA / Hibernate (\texttt{backend/}) \\
-        Database & Supabase PostgreSQL (Session/Transaction Pooler over SSL, HikariCP connection pooling, Row-Level Security hardening in \texttt{schema.sql}) \\
+        Database & Supabase PostgreSQL (Session/Transaction Pooler over SSL, HikariCP pooling, Row-Level Security hardening in \texttt{schema.sql}) \\
         Containerization & Unified multi-stage \texttt{Dockerfile} bundling React \texttt{dist/} into Spring Boot static resources (\texttt{SpaWebConfig.java}) on port \texttt{8080} \\
-        CI/CD \& Hosting & GitHub Actions (\texttt{.github/workflows/ci-cd.yml}), Docker Compose (\texttt{docker-compose.yml}), Render Blueprint (\texttt{render.yaml}) \\
+        Testing \& Quality & JUnit 5, Mockito, Spring MockMvc, Vitest, React Testing Library, ESLint, and Postman (\texttt{postman/}) \\
+        CI/CD \& Hosting & GitHub Actions (\texttt{.github/workflows/ci-cd.yml}), Docker Compose (\texttt{docker-compose.yml}), and Render (\texttt{render.yaml}) \\
         \bottomrule
     \end{tabular}
     \caption{Technology stack of the DBU Student Clearance Management System.}
 \end{table}
-
-\subsection{Implemented Frontend Pages (\texttt{react-app/src/pages/})}
-\begin{itemize}[leftmargin=*]
-    \item \textbf{Public \& Auth:} \texttt{HomePage.jsx}, \texttt{LoginPage.jsx}, \texttt{RegisterPage.jsx}, \texttt{ProfilePage.jsx}, \texttt{SettingsPage.jsx}.
-    \item \textbf{Student Portal:} \texttt{StudentDashboard.jsx}, \texttt{StudentProfile.jsx}, \texttt{SubmitClearance.jsx}, \texttt{ClearanceStatus.jsx}, \texttt{NotificationsPage.jsx}.
-    \item \textbf{Department Officer Portal:} \texttt{OfficerDashboard.jsx}, \texttt{StudentRequests.jsx}, \texttt{ApproveClearance.jsx}, \texttt{LentMaterials.jsx}, \texttt{ProcessedHistory.jsx}.
-    \item \textbf{Admin / Registrar Portal:} \texttt{AdminDashboard.jsx}, \texttt{ManageStudents.jsx}, \texttt{ManageDepartments.jsx}, \texttt{ManageOfficers.jsx}, \texttt{ClearanceRequests.jsx}, \texttt{ReportsPage.jsx}.
-\end{itemize}
 
 \subsection{Implemented REST API Modules (\texttt{/api/v1})}
 \begin{longtable}{@{}p{0.30\textwidth}p{0.64\textwidth}@{}}
@@ -182,7 +175,7 @@ The project is scoped around a clear, realistic domain model (12 relational data
 \end{longtable}
 
 \subsection{Database Schema and Supabase Security}
-The PostgreSQL schema (\texttt{backend/src/main/resources/schema.sql}) defines 12 tables: \texttt{colleges}, \texttt{academic\_departments}, \texttt{user\_accounts}, \texttt{departments}, \texttt{students}, \texttt{department\_officers}, \texttt{clearance\_requests}, \texttt{department\_reviews}, \texttt{lent\_materials}, \texttt{notifications}, \texttt{activity\_logs}, and \texttt{clearance\_settings}. Query indexes support frequent lookups (such as \texttt{student\_id}, \texttt{department\_id}, and \texttt{clearance\_request\_id}), and Row-Level Security (RLS) is enabled with \texttt{anon}/\texttt{authenticated} privileges revoked so tables in \texttt{public} are never directly exposed via Supabase's public Data API.
+The PostgreSQL schema (\texttt{backend/src/main/resources/schema.sql}) defines 12 tables: \texttt{colleges}, \texttt{academic\_departments}, \texttt{user\_accounts}, \texttt{departments}, \texttt{students}, \texttt{department\_officers}, \texttt{clearance\_requests}, \texttt{department\_reviews}, \texttt{lent\_materials}, \texttt{notifications}, \texttt{activity\_logs}, and \texttt{clearance\_settings}. Query indexes accelerate frequent lookups, and Row-Level Security (RLS) is enabled with \texttt{anon}/\texttt{authenticated} grants revoked so tables in \texttt{public} cannot be read directly through Supabase's public Data API.
 
 % ==============================================================================
 % 3. PROJECT PLANNING AND MANAGEMENT (JIRA)
@@ -196,7 +189,7 @@ The team organized work using a Jira Software board (Project Key: \texttt{DBU}) 
 
 \begin{table}[h!]
     \centering
-    \begin{tabular}{@{}p{0.15\textwidth}p{0.13\textwidth}p{0.25\textwidth}p{0.39\textwidth}@{}}
+    \begin{tabular}{@{}p{0.14\textwidth}p{0.13\textwidth}p{0.26\textwidth}p{0.39\textwidth}@{}}
         \toprule
         \textbf{Member} & \textbf{Jira Key} & \textbf{Git Branch} & \textbf{Assigned Feature / Deliverable} \\
         \midrule
@@ -204,121 +197,158 @@ The team organized work using a Jira Software board (Project Key: \texttt{DBU}) 
         Member 2 & \texttt{DBU-102} & \texttt{feature/student-portal} & Student Dashboard, Submit Clearance, Status Tracker, Certificate Print, Notifications \\
         Member 3 & \texttt{DBU-103} & \texttt{feature/department-materials} & Officer Desk, Approve/Reject Rules, Lent Materials CRUD, Central Sync \\
         Member 4 & \texttt{DBU-104} & \texttt{feature/admin-reports} & Admin Dashboard, Student/Dept/Officer Management, Reports \& Charts \\
-        Member 5 & \texttt{DBU-105} & \texttt{feature/devops-ci-docker} & Home Carousel, Unified \texttt{Dockerfile}, Supabase Config, CI/CD, JUnit Tests \\
+        Member 5 & \texttt{DBU-105} & \texttt{feature/devops-ci-docker} & Home Carousel, Unified \texttt{Dockerfile}, Supabase Config, CI/CD, Automated Tests \\
         \bottomrule
     \end{tabular}
     \caption{Jira task breakdown and feature branch ownership.}
 \end{table}
-
-\subsection{Tracking Evidence for Assessment}
-\begin{itemize}[leftmargin=*]
-    \item Export or capture screenshots of the Jira Kanban/Scrum board showing transitions across columns.
-    \item Reference Jira issue keys in commit messages (for example, \texttt{DBU-102: implement student clearance status tracker}) so commits link directly to Jira tasks.
-\end{itemize}
 
 % ==============================================================================
 % 4. GIT AND GITHUB COLLABORATION WORKFLOW
 % ==============================================================================
 \section{Git and GitHub Collaboration Workflow}
 
-\subsection{Repository and Branching Strategy}
-All source code is hosted in the shared GitHub repository:
-\begin{center}
-    \url{https://github.com/yoni90m/-online-clearance-ManagmenetSystem-}
-\end{center}
-Each team member works on a dedicated feature branch created from \texttt{main}, commits incremental changes with descriptive messages, opens a Pull Request (PR) for peer review, resolves any merge conflicts against \texttt{origin/main}, and merges into \texttt{main}.
+All code is maintained in the shared GitHub repository (\url{https://github.com/yoni90m/-online-clearance-ManagmenetSystem-}) using feature branches, incremental commits, Pull Requests, code reviews, and merge conflict resolution into \texttt{main}:
 
-\begin{lstlisting}[language=bash,caption={Standard team branching, PR, and conflict resolution workflow.}]
-# 1. Create a feature branch from updated main
-git checkout main
-git pull origin main
+\begin{lstlisting}[language=bash,caption={Feature branch, Pull Request sync, and merge conflict workflow.}]
+git checkout main && git pull origin main
 git checkout -b feature/student-portal
-
-# 2. Commit incrementally and push to GitHub
 git add .
 git commit -m "DBU-102: implement clearance status tracker and certificate view"
 git push -u origin feature/student-portal
 
-# 3. Sync with main and resolve merge conflicts if needed
+# Sync with main and resolve merge conflicts if needed
 git fetch origin
 git merge origin/main
-# Resolve conflict markers, then stage and commit:
-git add .
-git commit -m "chore: resolve merge conflict with main"
-git push
+# Resolve conflict markers, stage, commit, and push
+git add . && git commit -m "chore: resolve merge conflict with main" && git push
 \end{lstlisting}
 
-\subsection{Documentation and Environment Setup}
-Repository documentation is maintained in \texttt{README.md}, \texttt{backend/README.md}, \texttt{PROJECT\_SUBMISSION\_GUIDE.md}, and \texttt{.env.example} (with \texttt{.gitignore} ensuring local secrets in \texttt{.env} are never committed).
-
 % ==============================================================================
-% 5. TESTING PROCESS
+% 5. SOFTWARE TESTING
 % ==============================================================================
-\section{Testing Process and Verification}
+\section{Software Testing and Recorded Results}
 
-\subsection{Backend Automated Unit Tests (JUnit 5 + Mockito)}
-Backend business logic and security primitives are verified in \texttt{backend/src/test/java/edu/dbu/clearance/ClearanceServiceTest.java} using \texttt{spring-boot-starter-test} (JUnit 5 + Mockito mocks for repositories):
+The project applies multi-layer automated testing across the backend business logic, HTTP security layer, React frontend components, and REST API endpoints:
 
-\begin{longtable}{@{}p{0.44\textwidth}p{0.50\textwidth}@{}}
+\subsection{Testing Tools Used}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Backend Unit Testing (JUnit 5 + Mockito):} \texttt{backend/src/test/java/edu/dbu/clearance/ClearanceServiceTest.java} tests core clearance workflow rules, JWT claims, BCrypt hashing, and unreturned-material conflict guards.
+    \item \textbf{Backend Web & Security Integration Testing (Spring MockMvc):} \texttt{backend/src/test/java/edu/dbu/clearance/BackendSecurityAndControllerTest.java} tests HTTP status codes, JSON responses, and role-based access control (\texttt{401}, \texttt{403}, \texttt{200}).
+    \item \textbf{Frontend Component & Service Testing (Vitest + React Testing Library):} \texttt{react-app/src/tests/clearance.test.jsx} tests \texttt{StatusBadge}, \texttt{ProtectedRoute}, and \texttt{ApiService} in a \texttt{jsdom} environment.
+    \item \textbf{API End-to-End Testing (Postman):} \texttt{postman/DBU\_Clearance\_API.postman\_collection.json} provides 7 automated Postman requests with \texttt{pm.test} assertions verifying live API endpoints, JWT login flows, and unauthorized access protection.
+\end{itemize}
+
+\subsection{Recorded Test Cases and Results}
+\begin{longtable}{@{}p{0.20\textwidth}p{0.38\textwidth}p{0.24\textwidth}p{0.11\textwidth}@{}}
     \toprule
-    \textbf{Test Method} & \textbf{Verified Behavior} \\
+    \textbf{Suite / Tool} & \textbf{Test Case} & \textbf{Expected Outcome} & \textbf{Result} \\
     \midrule
     \endfirsthead
     \toprule
-    \textbf{Test Method} & \textbf{Verified Behavior} \\
+    \textbf{Suite / Tool} & \textbf{Test Case} & \textbf{Expected Outcome} & \textbf{Result} \\
     \midrule
     \endhead
-    \texttt{jwtTokenShouldGenerateAndParseClaims} & Validates JWT signing and claim extraction (\texttt{JwtService}) \\
-    \texttt{passwordEncoderShouldHashAndMatch} & Validates BCrypt password hashing and matching \\
-    \texttt{approveShouldFailWhenStudentHasUnreturnedMaterial} & Enforces \texttt{HTTP 409 Conflict} when a student holds \texttt{Unreturned} lent material \\
-    \texttt{approveAllDepartmentsShouldMarkFullyClearedAndArchive} & Verifies automatic \texttt{Fully Cleared} transition, certificate generation, and Registrar archiving \\
-    \texttt{submitRequestShouldRouteToAssignedDepartmentOfficer} & Verifies routing of new clearance requests to the student's active academic department officer \\
-    \texttt{fullDepartmentBasedClearanceWorkflowTest} & Tests end-to-end rejection $\rightarrow$ resubmission $\rightarrow$ approval state transitions \\
-    \texttt{submitShouldFailWhenClearanceWindowIsClosed} & Enforces \texttt{HTTP 403 Forbidden} when \texttt{ClearanceSettings.open} is \texttt{false} \\
+    JUnit 5 + Mockito & \texttt{jwtTokenShouldGenerateAndParseClaims} & Token encodes \& decodes role/ID & \textbf{PASS} \\
+    JUnit 5 + Mockito & \texttt{passwordEncoderShouldHashAndMatch} & BCrypt hash verifies password & \textbf{PASS} \\
+    JUnit 5 + Mockito & \texttt{approveShouldFailWhenStudentHasUnreturnedMaterial} & Returns \texttt{409 Conflict} & \textbf{PASS} \\
+    JUnit 5 + Mockito & \texttt{approveAllDepartmentsShouldMarkFullyClearedAndArchive} & Sets \texttt{Fully Cleared} + cert & \textbf{PASS} \\
+    JUnit 5 + Mockito & \texttt{submitRequestShouldRouteToAssignedDepartmentOfficer} & Assigns academic dept officer & \textbf{PASS} \\
+    JUnit 5 + Mockito & \texttt{fullDepartmentBasedClearanceWorkflowTest} & Reject $\rightarrow$ resubmit $\rightarrow$ clear & \textbf{PASS} \\
+    JUnit 5 + Mockito & \texttt{submitShouldFailWhenClearanceWindowIsClosed} & Returns \texttt{403 Forbidden} & \textbf{PASS} \\
+    Spring MockMvc & \texttt{publicStatsEndpointShouldBeAccessibleWithoutAuth} & \texttt{200 OK} with counts & \textbf{PASS} \\
+    Spring MockMvc & \texttt{adminReportsEndpointShouldRejectUnauthenticatedWith401} & \texttt{401 Unauthorized} JSON & \textbf{PASS} \\
+    Spring MockMvc & \texttt{adminReportsEndpointShouldRejectStudentRoleWith403} & \texttt{403 Forbidden} JSON & \textbf{PASS} \\
+    Spring MockMvc & \texttt{adminReportsEndpointShouldAllowAdminRole} & \texttt{200 OK} audit logs & \textbf{PASS} \\
+    Vitest + RTL & Renders \texttt{StatusBadge} variants accurately & Displays all 4 status badges & \textbf{PASS} \\
+    Vitest + RTL & \texttt{ProtectedRoute} blocks unauthenticated users & Redirects to \texttt{/login} & \textbf{PASS} \\
+    Vitest + RTL & \texttt{ProtectedRoute} redirects mismatched role & Redirects to role dashboard & \textbf{PASS} \\
+    Vitest + RTL & \texttt{ApiService} loads DBU colleges \& depts & Returns Computing \& SE & \textbf{PASS} \\
+    ESLint & Static code-quality lint on \texttt{react-app/src} & Zero lint errors & \textbf{PASS} \\
     \bottomrule
 \end{longtable}
 
-\begin{lstlisting}[language=bash,caption={Local verification commands and observed test summary.}]
-# Backend unit tests (7 passed, 0 failures, 0 skipped)
-cd backend
-mvn.cmd test
-
-# Frontend production bundle check
-cd ../react-app
-npm.cmd run build
-\end{lstlisting}
-
-% ==============================================================================
-% 6. CI/CD PIPELINE AND DEPLOYMENT
-% ==============================================================================
-\section{CI/CD Pipeline and Application Deployment}
-
-\subsection{GitHub Actions CI/CD Workflow}
-The CI/CD pipeline in \texttt{.github/workflows/ci-cd.yml} runs automatically on every \texttt{push} and \texttt{pull\_request} targeting \texttt{main} or \texttt{develop}:
+\subsection{Errors Identified and Fixed During Testing}
 \begin{enumerate}[leftmargin=*]
-    \item \textbf{\texttt{backend} job:} Configures JDK 21 (Temurin) with Maven caching, executes \texttt{mvn -B test}, builds the Spring Boot JAR (\texttt{mvn -B package -DskipTests}), and uploads the JAR artifact.
-    \item \textbf{\texttt{frontend} job:} Configures Node.js 22, runs \texttt{npm ci} and \texttt{npm run build} with \texttt{VITE\_API\_BASE\_URL=/api/v1} and \texttt{VITE\_USE\_LOCAL\_DEMO\_DATA=false}, and uploads \texttt{react-app/dist}.
-    \item \textbf{\texttt{docker-verify} job:} After both \texttt{backend} and \texttt{frontend} succeed on \texttt{main} pushes or pull requests, builds the unified root \texttt{Dockerfile} using Docker Buildx to verify full-stack container packaging.
+    \item \textbf{Frontend Test Dependency Conflict:} Installing latest Vitest (5.x) conflicted with Vite 5.4.21 peer dependencies; pinned \texttt{vitest@\^{}2.1.8} so all 4 frontend tests run cleanly.
+    \item \textbf{SPA Route Security Blocking:} Spring Security's \texttt{.anyRequest().authenticated()} would block React Router paths when bundled in one container; updated \texttt{SecurityConfig.java} and added \texttt{SpaWebConfig.java} to allow frontend \texttt{GET} routes while keeping all \texttt{/api/**} endpoints protected.
+    \item \textbf{Supabase Pooler \& Auth Issues:} Configured SSL (\texttt{sslmode=require}), session/transaction pooler parameters, and HikariCP pool sizing in \texttt{application.properties} and \texttt{.env.example}.
 \end{enumerate}
 
-\subsection{Unified Single-Container Deployment with Supabase PostgreSQL}
-The root \texttt{Dockerfile} uses a three-stage build (\texttt{node:22-alpine} $\rightarrow$ \texttt{maven:3.9-eclipse-temurin-21-alpine} $\rightarrow$ \texttt{eclipse-temurin:21-jre-alpine}) so both the React SPA and Spring Boot API run together on a single port (\texttt{8080}) without cross-origin issues.
+% ==============================================================================
+% 6. DEVOPS AND CI/CD
+% ==============================================================================
+\section{DevOps and CI/CD Pipeline}
+
+\subsection{Automated GitHub Actions Workflow (\texttt{.github/workflows/ci-cd.yml})}
+The pipeline runs automatically on every \texttt{push} and \texttt{pull\_request} targeting \texttt{main} or \texttt{develop} (and feature branches on push):
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{\texttt{backend} Job:} Sets up JDK 21 (Temurin), executes \texttt{mvn -B test} (11 JUnit/Mockito/MockMvc tests), packages the JAR (\texttt{mvn -B package -DskipTests}), and uploads the artifact.
+    \item \textbf{\texttt{frontend} Job:} Sets up Node.js 22, installs dependencies (\texttt{npm ci}), runs code-quality checks (\texttt{npm run lint} via ESLint), executes unit tests (\texttt{npm test} via Vitest), builds the production bundle (\texttt{npm run build}), and uploads \texttt{react-app/dist}.
+    \item \textbf{\texttt{docker-verify} Job:} Runs after \texttt{backend} and \texttt{frontend} pass on pull requests or \texttt{main} pushes to build the unified \texttt{Dockerfile} via Docker Buildx.
+    \item \textbf{\texttt{deploy} Job (Auto-Deploy on \texttt{main}):} Runs only when changes are merged and pushed to \texttt{main}, triggering Render deployment via the \texttt{RENDER\_DEPLOY\_HOOK\_URL} GitHub Secret.
+\end{enumerate}
+
+\subsection{Protecting Sensitive Information}
 \begin{itemize}[leftmargin=*]
-    \item \textbf{Local Docker Compose:} Configured via \texttt{docker-compose.yml} reading Supabase credentials from \texttt{.env}.
-    \item \textbf{Cloud Deployment (Render):} Configured via \texttt{render.yaml} with health check \texttt{/api/v1/public/stats} connected to Supabase PostgreSQL over SSL.
+    \item Local credentials (\texttt{SPRING\_DATASOURCE\_PASSWORD}, \texttt{JWT\_SECRET}) are stored in \texttt{.env}, which is excluded by \texttt{.gitignore} and \texttt{.dockerignore}. Only the sanitized \texttt{.env.example} template is tracked in Git.
+    \item Deployment credentials in CI/CD use GitHub Actions Encrypted Secrets (\texttt{\$\{\{ secrets.RENDER\_DEPLOY\_HOOK\_URL \}\}}), while runtime database and JWT secrets are stored in Render Environment Variables (\texttt{sync: false} / \texttt{generateValue: true} in \texttt{render.yaml}).
 \end{itemize}
 
+\subsection{Identifying and Fixing Test or Deployment Failures}
+\begin{table}[h!]
+    \centering
+    \begin{tabular}{@{}p{0.28\textwidth}p{0.32\textwidth}p{0.34\textwidth}@{}}
+        \toprule
+        \textbf{Failure Symptom} & \textbf{How to Identify} & \textbf{Resolution} \\
+        \midrule
+        Unit or MockMvc test failure & Inspect GitHub Actions \texttt{backend} / \texttt{frontend} step logs or run \texttt{mvn.cmd test} / \texttt{npm test} locally & Fix failing assertion or service logic on feature branch, re-run tests, and push fix commit \\
+        ESLint / Vite build failure & Check \texttt{Run ESLint} or \texttt{Build production bundle} step output in Actions & Fix syntax, undefined variables, or broken imports reported with file and line number \\
+        Supabase connection / \texttt{ECIRCUITBREAKER} error & Inspect \texttt{docker compose logs -f app} or Render runtime logs & Stop retry loop, verify pooler host/username and database password in \texttt{.env} / Render env vars, wait 1--2 min \\
+        Docker port 8080 conflict & Docker error: \texttt{port is already allocated} & Run \texttt{docker compose down --remove-orphans} or stop conflicting process on port 8080 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Guide for diagnosing and resolving test and deployment failures.}
+\end{table}
+
 % ==============================================================================
-% 7. DEMONSTRATION EVIDENCE CHECKLIST
+% 7. HOSTING AND DEPLOYMENT
 % ==============================================================================
-\section{Practical Demonstration Checklist}
-During the final evaluation, the group demonstrates:
-\begin{itemize}[leftmargin=*]
-    \item \textbf{Jira Board:} Active tasks, assignments, status history, and commit links.
-    \item \textbf{GitHub Repository:} Commit history, member feature branches, Pull Requests, and merged \texttt{main} branch.
-    \item \textbf{Testing Process:} Live execution of \texttt{mvn test} showing all 7 JUnit/Mockito tests passing and \texttt{npm run build} succeeding.
-    \item \textbf{CI/CD Pipeline:} Green workflow runs in the GitHub Actions tab from \texttt{.github/workflows/ci-cd.yml}.
-    \item \textbf{Deployed Application:} Live unified application backed by Supabase PostgreSQL demonstrating student clearance submission, officer material verification/approval, and final clearance certificate generation.
-\end{itemize}
+\section{Hosting and Cloud Deployment}
+
+\subsection{Unified Container Hosting on Render + Supabase}
+The application uses a single three-stage \texttt{Dockerfile} (\texttt{node:22-alpine} $\rightarrow$ \texttt{maven:3.9-eclipse-temurin-21-alpine} $\rightarrow$ \texttt{eclipse-temurin:21-jre-alpine}) so both the React frontend and Spring Boot REST API run together on one web service port (\texttt{8080} / \texttt{\$PORT}).
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Database (Supabase Free Tier):} Host PostgreSQL in Supabase (\texttt{eu-west-1}), run \texttt{backend/src/main/resources/schema.sql} in SQL Editor to apply indexes and Row-Level Security, and copy the Session/Transaction Pooler URI.
+    \item \textbf{Application Hosting (Render Free Plan via \texttt{render.yaml}):} Connect the GitHub repository on Render as a Blueprint/Web Service using Docker runtime, set \texttt{SPRING\_DATASOURCE\_URL}, \texttt{SPRING\_DATASOURCE\_USERNAME}, and \texttt{SPRING\_DATASOURCE\_PASSWORD}, and copy Render's Deploy Hook URL into GitHub Repository Secrets as \texttt{RENDER\_DEPLOY\_HOOK\_URL}.
+    \item \textbf{Post-Deployment Verification:}
+    \begin{itemize}
+        \item Confirm health check \texttt{GET /api/v1/public/stats} returns HTTP \texttt{200} with JSON counts.
+        \item Open the public URL in a browser and verify landing page, login (\texttt{Student}, \texttt{Officer}, \texttt{Admin}), clearance submission, lent-material check, department approval, and printable certificate verification.
+    \end{itemize}
+\end{enumerate}
+
+% ==============================================================================
+% 8. FINAL SUBMISSION & EVALUATION CHECKLIST
+% ==============================================================================
+\section{Final Submission Checklist and Evaluation Alignment}
+
+\begin{table}[h!]
+    \centering
+    \begin{tabular}{@{}p{0.34\textwidth}p{0.60\textwidth}@{}}
+        \toprule
+        \textbf{Requirement / Criteria} & \textbf{Project Evidence} \\
+        \midrule
+        Project Title \& Members & DBU Online Student Clearance Management System; member table on Title Page \\
+        Jira Project Link & Jira board (\texttt{DBU}) showing \texttt{DBU-101}--\texttt{DBU-105} tasks and progress \\
+        GitHub Repository & \url{https://github.com/yoni90m/-online-clearance-ManagmenetSystem-} (branches, PRs, commits, \texttt{README.md}) \\
+        Software Testing Evidence & 11 backend tests (\texttt{mvn test}), 4 frontend tests (\texttt{npm test}), ESLint (\texttt{npm run lint}), Postman collection (\texttt{postman/}) \\
+        CI/CD Pipeline \& Secrets & \texttt{.github/workflows/ci-cd.yml} with automated checks, Docker build, \texttt{RENDER\_DEPLOY\_HOOK\_URL} secret, and auto-deploy on \texttt{main} \\
+        Deployed Public URL & Live Render URL backed by Supabase PostgreSQL for live group demonstration \\
+        \bottomrule
+    \end{tabular}
+    \caption{Final submission evidence aligned with course evaluation criteria.}
+\end{table}
 
 \end{document}
