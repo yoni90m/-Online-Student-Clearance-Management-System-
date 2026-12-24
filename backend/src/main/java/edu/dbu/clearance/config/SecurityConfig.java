@@ -61,7 +61,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 // Public auth & certificate verification endpoints only
-                .requestMatchers("/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/recover-password").permitAll()
+                .requestMatchers("/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/recover-password", "/api/v1/auth/verify-student-id/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/public/**", "/api/v1/clearances/verify/**", "/api/v1/academics/**").permitAll()
 
                 // Authenticated password change
@@ -75,6 +75,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/v1/departments/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/v1/departments/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/departments/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/v1/students/next-id").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/v1/students/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/students/**").hasRole("ADMIN")
 
@@ -91,6 +92,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/departments/**").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/v1/clearances").hasRole("STUDENT")
                 .requestMatchers(HttpMethod.PATCH, "/api/v1/clearances/*/resubmit").hasRole("STUDENT")
+                .requestMatchers(HttpMethod.GET, "/api/v1/clearances/*/certificate").hasAnyRole("STUDENT", "DEPARTMENT_OFFICER", "ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/v1/clearances/student/**").hasAnyRole("STUDENT", "DEPARTMENT_OFFICER", "ADMIN")
                 .requestMatchers("/api/v1/notifications/**").hasAnyRole("STUDENT", "DEPARTMENT_OFFICER", "ADMIN")
 

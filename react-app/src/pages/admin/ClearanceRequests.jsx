@@ -43,12 +43,12 @@ export default function ClearanceRequests() {
           <tbody>
             {filtered.map((r) => (
               <tr key={r.id}>
-                <td className="fw-bold text-primary">{r.referenceNo}</td>
-                <td><div className="fw-semibold">{r.studentName}</div><small className="text-muted">{r.studentId}</small></td>
-                <td>{r.program}</td>
-                <td>{r.reason}</td>
-                <td>{r.departmentReviews.filter((d) => d.status === 'Approved').length}/{r.departmentReviews.length}</td>
-                <td><StatusBadge status={r.overallStatus} /></td>
+                <td className="fw-bold text-primary text-nowrap">{r.referenceNo}</td>
+                <td style={{ minWidth: 170 }}><div className="fw-semibold">{r.studentName}</div><small className="text-muted text-nowrap">{r.studentId}</small></td>
+                <td style={{ minWidth: 160 }}>{r.program}</td>
+                <td style={{ minWidth: 140 }}>{r.reason}</td>
+                <td className="text-nowrap">{r.departmentReviews.filter((d) => d.status === 'Approved').length}/{r.departmentReviews.length}</td>
+                <td className="text-nowrap"><StatusBadge status={r.overallStatus} /></td>
                 <td className="text-end text-nowrap">
                   {r.overallStatus === 'Fully Cleared' && <Badge bg="info" className="me-2">Archived</Badge>}
                   <Button size="sm" variant="outline-primary" onClick={() => setSelected(r)}>Inspect</Button>

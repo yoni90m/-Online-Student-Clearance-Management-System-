@@ -2,13 +2,16 @@ package edu.dbu.clearance.service;
 
 import edu.dbu.clearance.config.JwtService;
 import edu.dbu.clearance.entity.AcademicDepartment;
+import edu.dbu.clearance.entity.ActivityLog;
 import edu.dbu.clearance.entity.College;
 import edu.dbu.clearance.entity.Student;
 import edu.dbu.clearance.entity.UserAccount;
 import edu.dbu.clearance.repository.AcademicDepartmentRepository;
+import edu.dbu.clearance.repository.ActivityLogRepository;
 import edu.dbu.clearance.repository.CollegeRepository;
 import edu.dbu.clearance.repository.StudentRepository;
 import edu.dbu.clearance.repository.UserAccountRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -26,14 +29,21 @@ public class AuthService {
     private final StudentRepository studentRepo;
     private final CollegeRepository collegeRepo;
     private final AcademicDepartmentRepository academicDeptRepo;
+    private final ActivityLogRepository activityRepo;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
 
     public AuthService(UserAccountRepository userRepo, StudentRepository studentRepo, CollegeRepository collegeRepo, AcademicDepartmentRepository academicDeptRepo, PasswordEncoder passwordEncoder, JwtService jwtService) {
+        this(userRepo, studentRepo, collegeRepo, academicDeptRepo, null, passwordEncoder, jwtService);
+    }
+
+    @Autowired
+    public AuthService(UserAccountRepository userRepo, StudentRepository studentRepo, CollegeRepository collegeRepo, AcademicDepartmentRepository academicDeptRepo, ActivityLogRepository activityRepo, PasswordEncoder passwordEncoder, JwtService jwtService) {
         this.userRepo = userRepo;
         this.studentRepo = studentRepo;
         this.collegeRepo = collegeRepo;
         this.academicDeptRepo = academicDeptRepo;
+        this.activityRepo = activityRepo;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
     }
@@ -89,12 +99,60 @@ public class AuthService {
         return Map.of("token", token, "user", userDto);
     }
 
+    public Map<String, Object> verifyIssuedStudentId(String rawStudentId) {
+        String stuId = ValidationHelper.normalizeAndValidateDbuId(rawStudentId, "Student ID");
+        Student issued = studentRepo.findByStudentIdIgnoreCase(stuId).orElse(null);
+        if (issued == null) {
+            return Map.of(
+                    "eligible", false,
+                    "status", "NOT_ISSUED",
+                    "studentId", stuId,
+                    "message", "Student ID " + stuId + " has not been issued by the DBU Administrator. Contact Admin to issue your ID first."
+            );
+        }
+        if ("Suspended".equalsIgnoreCase(issued.getAccountStatus())) {
+            return Map.of(
+                    "eligible", false,
+                    "status", "SUSPENDED",
+                    "studentId", stuId,
+                    "message", "Student ID " + stuId + " is currently suspended. Contact the Registrar."
+            );
+        }
+        if (userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCaseOrUsernameIgnoreCase(stuId, stuId, stuId).isPresent()) {
+            return Map.of(
+                    "eligible", false,
+                    "status", "ALREADY_REGISTERED",
+                    "studentId", stuId,
+                    "message", "Student ID " + stuId + " is already registered. Please sign in instead."
+            );
+        }
+        boolean hasIssuedName = (issued.getFirstName() != null && !issued.getFirstName().isBlank())
+                || (issued.getFullName() != null && !issued.getFullName().isBlank());
+        return Map.of(
+                "eligible", true,
+                "status", "ELIGIBLE",
+                "studentId", issued.getStudentId(),
+                "message", hasIssuedName
+                        ? "Verified Admin-issued DBU Student ID. Enter your matching legal name and complete registration."
+                        : "Verified Admin-issued DBU Student ID. Fill in your First Name, Last Name, and details below to register."
+        );
+    }
+
     public Student registerStudent(Map<String, String> body) {
         String stuId = ValidationHelper.normalizeAndValidateDbuId(body.get("studentId"), "Student ID");
 
-        if (studentRepo.findByStudentIdIgnoreCase(stuId).isPresent()
-                || userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCaseOrUsernameIgnoreCase(stuId, stuId, stuId).isPresent()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Student ID " + stuId + " is already registered. Each student must have a unique DBU ID.");
+        Student issued = studentRepo.findByStudentIdIgnoreCase(stuId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Student ID " + stuId + " has not been issued by the DBU Administrator. Please contact Admin to issue your Student ID first."
+                ));
+
+        if ("Suspended".equalsIgnoreCase(issued.getAccountStatus())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Student ID " + stuId + " is currently suspended. Contact the Registrar.");
+        }
+
+        if (userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCaseOrUsernameIgnoreCase(stuId, stuId, stuId).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Student ID " + stuId + " is already registered. Please sign in instead.");
         }
 
         String firstName = ValidationHelper.validatePersonName(body.get("firstName"), "First Name", false);
@@ -103,6 +161,13 @@ public class AuthService {
         String fullName = rawFullName.isEmpty()
                 ? (firstName + " " + lastName).trim()
                 : ValidationHelper.validatePersonName(rawFullName, "Full Name", false);
+
+        if (!matchesIssuedName(issued, firstName, lastName, fullName)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Entered name does not match the official DBU student record issued for ID " + stuId + "."
+            );
+        }
 
         String sex = body.getOrDefault("sex", "").trim();
         if (!"Female".equalsIgnoreCase(sex) && !"Male".equalsIgnoreCase(sex)) {
@@ -121,7 +186,12 @@ public class AuthService {
         }
         String rawPassword = ValidationHelper.validatePassword(body.getOrDefault("password", ""));
 
-        if (studentRepo.findByEmailIgnoreCase(email).isPresent() || userRepo.findByEmailIgnoreCase(email).isPresent()) {
+        studentRepo.findByEmailIgnoreCase(email).ifPresent(other -> {
+            if (!other.getId().equals(issued.getId())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered");
+            }
+        });
+        if (userRepo.findByEmailIgnoreCase(email).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered");
         }
         if (userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCaseOrUsernameIgnoreCase(username, username, username).isPresent()) {
@@ -166,28 +236,29 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "College selection is required.");
         }
 
-        Student s = new Student();
-        s.setStudentId(stuId);
-        s.setFirstName(firstName);
-        s.setLastName(lastName);
-        s.setFullName(fullName);
-        s.setSex(sex);
-        s.setEmail(email);
-        s.setPhone(phone);
-        s.setCollegeId(collegeId);
-        s.setDepartmentId(departmentId);
-        s.setFaculty(facultyName);
-        s.setDepartment(deptName);
-        s.setProgram(program);
-        s.setClassYear(classYear);
-        s.setAcademicYear(classYear);
-        s.setStudyAcademicYear(body.getOrDefault("studyAcademicYear", "2025/2026"));
-        s.setGraduationClass(body.getOrDefault("graduationClass", "2026"));
-        s.setCreatedAt(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
-        Student saved = studentRepo.save(s);
+        issued.setFirstName(firstName);
+        issued.setLastName(lastName);
+        issued.setFullName(fullName);
+        issued.setSex(sex);
+        issued.setEmail(email);
+        issued.setPhone(phone);
+        issued.setCollegeId(collegeId);
+        issued.setDepartmentId(departmentId);
+        issued.setFaculty(facultyName);
+        issued.setDepartment(deptName);
+        issued.setProgram(program);
+        issued.setClassYear(classYear);
+        issued.setAcademicYear(classYear);
+        issued.setStudyAcademicYear(body.getOrDefault("studyAcademicYear", "2025/2026"));
+        issued.setGraduationClass(body.getOrDefault("graduationClass", "2026"));
+        if (issued.getCreatedAt() == null || issued.getCreatedAt().isBlank()) {
+            issued.setCreatedAt(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
+        }
+        Student saved = studentRepo.save(issued);
+        saved.setRegistered(true);
 
         UserAccount acc = new UserAccount();
-        acc.setIdentifier(stuId);
+        acc.setIdentifier(saved.getStudentId());
         acc.setUsername(username);
         acc.setEmail(email);
         acc.setFullName(fullName);
@@ -197,15 +268,38 @@ public class AuthService {
         acc.setCollegeName(facultyName);
         acc.setAcademicDepartmentId(departmentId);
         acc.setAcademicDepartmentName(deptName);
-        acc.setDepartmentName(s.getFaculty());
+        acc.setDepartmentName(saved.getFaculty());
         userRepo.save(acc);
+
+        if (activityRepo != null) {
+            ActivityLog log = new ActivityLog();
+            log.setActor(saved.getFullName() + " (Student)");
+            log.setAction("Completed self-registration using Admin-issued ID " + saved.getStudentId());
+            log.setStatus("Approved");
+            log.setTime(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
+            activityRepo.save(log);
+        }
 
         return saved;
     }
 
+    private boolean matchesIssuedName(Student issued, String firstName, String lastName, String fullName) {
+        String issuedFirst = issued.getFirstName() == null ? "" : issued.getFirstName().trim();
+        String issuedLast = issued.getLastName() == null ? "" : issued.getLastName().trim();
+        String issuedFull = issued.getFullName() == null ? "" : issued.getFullName().trim();
+        if (!issuedFirst.isEmpty() && !issuedLast.isEmpty()) {
+            return issuedFirst.equalsIgnoreCase(firstName) && issuedLast.equalsIgnoreCase(lastName);
+        }
+        if (!issuedFull.isEmpty()) {
+            return issuedFull.equalsIgnoreCase(fullName);
+        }
+        return true;
+    }
+
     public Map<String, Object> changePassword(String email, String currentPwd, String newPwd) {
+        String key = email == null ? "" : email.trim();
         String validNewPwd = ValidationHelper.validatePassword(newPwd);
-        UserAccount user = userRepo.findByEmailIgnoreCase(email)
+        UserAccount user = userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCaseOrUsernameIgnoreCase(key, key, key)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
         if (!passwordEncoder.matches(currentPwd, user.getPasswordHash())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current password is incorrect");

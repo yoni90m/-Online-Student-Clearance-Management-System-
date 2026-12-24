@@ -240,9 +240,9 @@ export default function DashboardLayout({ role, pageTitle, pageSubtitle, searchV
                 <i className="fas fa-bars" />
               </button>
             </OverlayTrigger>
-            <div className="d-none d-sm-block">
-              <h6 className="mb-0 fw-bold text-navy">{pageTitle}</h6>
-              <small className="text-muted">{pageSubtitle}</small>
+            <div className="min-w-0">
+              <h6 className="mb-0 fw-bold text-navy text-truncate">{pageTitle}</h6>
+              <small className="text-muted d-none d-sm-block text-truncate">{pageSubtitle}</small>
             </div>
             {onSearchChange && (
               <div className="ms-lg-4 d-none d-md-block" style={{ maxWidth: 320, width: '100%' }}>
@@ -258,6 +258,18 @@ export default function DashboardLayout({ role, pageTitle, pageSubtitle, searchV
               </div>
             )}
           </div>
+
+          {onSearchChange && (
+            <div className="w-100 d-md-none order-3 mt-1">
+              <Form.Control
+                type="search"
+                size="sm"
+                placeholder="Search students, IDs, departments..."
+                value={searchValue || ''}
+                onChange={(e) => onSearchChange(e.target.value)}
+              />
+            </div>
+          )}
 
           <div className="d-flex align-items-center gap-2 gap-sm-3">
             {schedule && (() => {

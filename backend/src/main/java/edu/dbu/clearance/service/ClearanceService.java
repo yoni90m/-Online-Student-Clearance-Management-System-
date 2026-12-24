@@ -9,7 +9,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
@@ -54,15 +56,23 @@ public class ClearanceService {
             }
             LocalDateTime currentTime = LocalDateTime.now();
             if (settings.getOpenAt() != null && !settings.getOpenAt().isBlank()) {
-                LocalDateTime openTime = LocalDateTime.parse(settings.getOpenAt().replace(" ", "T"));
-                if (currentTime.isBefore(openTime)) {
-                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Clearance submission opens on " + settings.getOpenAt().replace("T", " "));
+                try {
+                    LocalDateTime openTime = LocalDateTime.parse(settings.getOpenAt().trim().replace(" ", "T"));
+                    if (currentTime.isBefore(openTime)) {
+                        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Clearance submission opens on " + settings.getOpenAt().replace("T", " "));
+                    }
+                } catch (DateTimeParseException ignored) {
+                    // Skip malformed schedule timestamp rather than failing submission with 500
                 }
             }
             if (settings.getCloseAt() != null && !settings.getCloseAt().isBlank()) {
-                LocalDateTime closeTime = LocalDateTime.parse(settings.getCloseAt().replace(" ", "T"));
-                if (currentTime.isAfter(closeTime)) {
-                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Clearance submission deadline passed on " + settings.getCloseAt().replace("T", " "));
+                try {
+                    LocalDateTime closeTime = LocalDateTime.parse(settings.getCloseAt().trim().replace(" ", "T"));
+                    if (currentTime.isAfter(closeTime)) {
+                        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Clearance submission deadline passed on " + settings.getCloseAt().replace("T", " "));
+                    }
+                } catch (DateTimeParseException ignored) {
+                    // Skip malformed schedule timestamp rather than failing submission with 500
                 }
             }
         }
@@ -73,10 +83,15 @@ public class ClearanceService {
 
         Student stu = studentRepo.findByStudentIdIgnoreCase(normalizedStudentId).orElse(null);
 
+        String resolvedName = (stu != null && stu.getFullName() != null && !stu.getFullName().isBlank())
+                ? stu.getFullName()
+                : payload.getStudentName();
+        String validStudentName = ValidationHelper.validatePersonName(resolvedName, "Student Name", false);
+
         ClearanceRequest req = new ClearanceRequest();
         req.setReferenceNo("CLR-2026-" + (System.currentTimeMillis() % 100000));
         req.setStudentId(stu != null ? stu.getStudentId() : normalizedStudentId);
-        req.setStudentName(stu != null ? stu.getFullName() : payload.getStudentName());
+        req.setStudentName(validStudentName);
         req.setProgram(stu != null ? stu.getProgram() : payload.getProgram());
         req.setFaculty(stu != null && stu.getFaculty() != null ? stu.getFaculty() : payload.getFaculty());
         req.setCollegeId(stu != null ? stu.getCollegeId() : payload.getCollegeId());
@@ -161,7 +176,7 @@ public class ClearanceService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Clearance request not found"));
 
         DepartmentReview review = req.getDepartmentReviews().stream()
-                .filter(d -> d.getDepartmentId().equals(departmentId))
+                .filter(d -> Objects.equals(d.getDepartmentId(), departmentId))
                 .findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Department step not found"));
 
@@ -216,7 +231,7 @@ public class ClearanceService {
         ClearanceRequest req = clearanceRepo.findById(requestId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Clearance request not found"));
         DepartmentReview review = req.getDepartmentReviews().stream()
-                .filter(d -> d.getDepartmentId().equals(departmentId))
+                .filter(d -> Objects.equals(d.getDepartmentId(), departmentId))
                 .findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Department step not found"));
 

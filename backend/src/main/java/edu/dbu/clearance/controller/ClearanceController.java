@@ -7,12 +7,14 @@ import edu.dbu.clearance.repository.UserAccountRepository;
 import edu.dbu.clearance.service.ClearanceService;
 import io.jsonwebtoken.Claims;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @RestController
 @RequestMapping("/api/v1/clearances")
@@ -37,7 +39,7 @@ public class ClearanceController {
             }
             Long unitId = officer.getDepartmentId();
             return clearanceRepo.findAll().stream()
-                    .filter(r -> r.getDepartmentReviews().stream().anyMatch(d -> d.getDepartmentId().equals(unitId)))
+                    .filter(r -> r.getDepartmentReviews().stream().anyMatch(d -> Objects.equals(d.getDepartmentId(), unitId)))
                     .toList();
         }
         return clearanceRepo.findAll();
@@ -55,27 +57,53 @@ public class ClearanceController {
     }
 
     @GetMapping("/student/{studentIdOrRef}")
-    public ClearanceRequest getByStudentOrRef(@PathVariable String studentIdOrRef, Authentication auth) {
+    public ResponseEntity<ClearanceRequest> getByStudentOrRef(@PathVariable String studentIdOrRef, Authentication auth) {
         String normalized = studentIdOrRef.trim().replace("/", "-");
         ClearanceRequest req = clearanceRepo.findFirstByStudentIdIgnoreCaseOrderByIdDesc(normalized)
                 .or(() -> clearanceRepo.findByReferenceNoIgnoreCase(normalized))
                 .orElse(null);
 
-        if (req != null) {
-            enforceOfficerDepartmentAccess(req, auth);
-            if (isStudent(auth) && !req.getStudentId().equalsIgnoreCase(getIdentifier(auth))) {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only view your own clearance record.");
-            }
+        if (req == null) {
+            return ResponseEntity.noContent().build();
+        }
+        enforceOfficerDepartmentAccess(req, auth);
+        if (isStudent(auth) && !req.getStudentId().equalsIgnoreCase(getIdentifier(auth))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only view your own clearance record.");
+        }
+        return ResponseEntity.ok(req);
+    }
+
+    @GetMapping("/{id}/certificate")
+    public ClearanceRequest getCertificate(@PathVariable Long id, Authentication auth) {
+        ClearanceRequest req = clearanceRepo.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Clearance request not found"));
+        enforceOfficerDepartmentAccess(req, auth);
+        if (isStudent(auth) && !req.getStudentId().equalsIgnoreCase(getIdentifier(auth))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only download your own clearance certificate.");
+        }
+        if (!isFullyApprovedClearance(req)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Certificate cannot be downloaded until all required departments have approved your clearance.");
         }
         return req;
     }
 
     @GetMapping("/verify/{certificateNo}")
-    public ClearanceRequest verifyCertificate(@PathVariable String certificateNo) {
+    public ResponseEntity<ClearanceRequest> verifyCertificate(@PathVariable String certificateNo) {
         return clearanceRepo.findByCertificateNoIgnoreCase(certificateNo.trim())
                 .or(() -> clearanceRepo.findByReferenceNoIgnoreCase(certificateNo.trim()))
-                .filter(c -> "Fully Cleared".equalsIgnoreCase(c.getOverallStatus()))
-                .orElse(null);
+                .filter(this::isFullyApprovedClearance)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
+    private boolean isFullyApprovedClearance(ClearanceRequest req) {
+        return req != null
+                && "Fully Cleared".equalsIgnoreCase(req.getOverallStatus())
+                && req.getDepartmentReviews() != null
+                && !req.getDepartmentReviews().isEmpty()
+                && req.getDepartmentReviews().stream().allMatch(r -> "Approved".equalsIgnoreCase(r.getStatus()));
     }
 
     @PostMapping
@@ -90,12 +118,21 @@ public class ClearanceController {
     public ClearanceRequest review(@PathVariable Long id, @RequestBody Map<String, Object> body, Authentication auth) {
         ClearanceRequest req = clearanceRepo.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Clearance request not found"));
-        Long departmentId = Long.valueOf(String.valueOf(body.get("departmentId")));
-        String status = String.valueOf(body.get("status"));
-        String comment = String.valueOf(body.getOrDefault("comment", ""));
-        String officerName = String.valueOf(body.getOrDefault("officerName", ""));
+        Long departmentId = parseRequiredLong(body.get("departmentId"), "departmentId");
+        Object rawStatus = body.get("status");
+        String status = rawStatus == null ? "" : String.valueOf(rawStatus).trim();
+        if (!"Approved".equalsIgnoreCase(status) && !"Rejected".equalsIgnoreCase(status) && !"Pending".equalsIgnoreCase(status)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Review status must be Approved, Rejected, or Pending.");
+        }
+        String normalizedStatus = "Approved".equalsIgnoreCase(status)
+                ? "Approved"
+                : ("Rejected".equalsIgnoreCase(status) ? "Rejected" : "Pending");
+        Object rawComment = body.get("comment");
+        String comment = rawComment == null ? "" : String.valueOf(rawComment);
+        Object rawOfficerName = body.get("officerName");
+        String officerName = rawOfficerName == null ? "" : String.valueOf(rawOfficerName);
 
-        if ("Rejected".equalsIgnoreCase(status) && comment.trim().isEmpty()) {
+        if ("Rejected".equals(normalizedStatus) && comment.trim().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Rejection reason is required.");
         }
 
@@ -103,12 +140,12 @@ public class ClearanceController {
             UserAccount officer = getAuthenticatedOfficer(auth);
             enforceOfficerDepartmentAccess(req, auth);
             Long expectedStepDeptId = officer.getAcademicDepartmentId() != null ? officer.getAcademicDepartmentId() : officer.getDepartmentId();
-            if (!departmentId.equals(expectedStepDeptId)) {
+            if (!Objects.equals(departmentId, expectedStepDeptId)) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied: you can only review steps for your assigned department.");
             }
             officerName = officer.getFullName();
         }
-        return clearanceService.reviewDepartment(id, departmentId, status, comment, officerName);
+        return clearanceService.reviewDepartment(id, departmentId, normalizedStatus, comment, officerName);
     }
 
     @PatchMapping("/{id}/resubmit")
@@ -120,9 +157,21 @@ public class ClearanceController {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only resubmit your own clearance.");
             }
         }
-        Long departmentId = Long.valueOf(String.valueOf(body.get("departmentId")));
-        String studentNote = String.valueOf(body.getOrDefault("studentNote", ""));
+        Long departmentId = parseRequiredLong(body.get("departmentId"), "departmentId");
+        Object rawNote = body.containsKey("studentNote") ? body.get("studentNote") : body.get("note");
+        String studentNote = rawNote == null ? "" : String.valueOf(rawNote);
         return clearanceService.resubmitStep(id, departmentId, studentNote);
+    }
+
+    private Long parseRequiredLong(Object raw, String field) {
+        if (raw == null || String.valueOf(raw).isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, field + " is required.");
+        }
+        try {
+            return Long.valueOf(String.valueOf(raw).trim());
+        } catch (NumberFormatException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid " + field + ".");
+        }
     }
 
     private boolean isStudent(Authentication auth) {
@@ -152,7 +201,7 @@ public class ClearanceController {
             }
         } else {
             Long unitId = officer.getDepartmentId();
-            boolean hasStep = req.getDepartmentReviews().stream().anyMatch(d -> d.getDepartmentId().equals(unitId));
+            boolean hasStep = req.getDepartmentReviews().stream().anyMatch(d -> Objects.equals(d.getDepartmentId(), unitId));
             if (!hasStep) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied: clearance request is not assigned to your unit.");
             }

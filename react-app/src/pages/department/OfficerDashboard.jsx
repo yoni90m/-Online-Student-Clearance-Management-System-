@@ -221,12 +221,12 @@ export default function OfficerDashboard() {
               <tr><th>Student ID</th><th>Full Name</th><th>College &amp; Department</th><th>Program &amp; Year</th><th>Status</th></tr>
             </thead>
             <tbody>
-              {(user.academicDepartmentId ? students : students.slice(0, 6)).map((s) => (
+              {students.map((s) => (
                 <tr key={s.id}>
                   <td className="fw-bold text-navy">{s.studentId}</td>
-                  <td><div className="fw-semibold">{s.fullName}</div><small className="text-muted">{s.email}</small></td>
-                  <td className="small"><div>{s.faculty}</div><span className="text-muted">{s.department || '-'}</span></td>
-                  <td className="small">{s.program} ({s.classYear || s.academicYear})</td>
+                  <td><div className="fw-semibold">{s.fullName || 'Awaiting registration'}</div><small className="text-muted">{s.email || '-'}</small></td>
+                  <td className="small"><div>{s.faculty || '-'}</div><span className="text-muted">{s.department || '-'}</span></td>
+                  <td className="small">{s.program || '-'} ({s.classYear || s.academicYear || '-'})</td>
                   <td><Badge bg={s.accountStatus === 'Active' ? 'success' : 'danger'}>{s.accountStatus}</Badge></td>
                 </tr>
               ))}

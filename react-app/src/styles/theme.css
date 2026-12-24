@@ -546,13 +546,36 @@ h1, h2, h3, h4, h5, h6 {
 .stat-icon.red { background: #fee2e2; color: #b91c1c; }
 
 .data-card {
-  background: #ffffff; border: 1px solid var(--border-color); border-radius: 16px;
-  overflow: hidden; box-shadow: var(--shadow-xs);
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  box-shadow: var(--shadow-xs);
+  max-width: 100%;
 }
 .data-card-header {
-  padding: 1.05rem 1.35rem; border-bottom: 1px solid var(--border-color);
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
+  padding: 1.05rem 1.35rem;
+  border-bottom: 1px solid var(--border-color);
+  border-radius: 16px 16px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
   background: #ffffff;
+}
+.data-card .table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 0 0 16px 16px;
+}
+.data-card .table-responsive:first-child {
+  border-radius: 16px;
+}
+.data-card table {
+  width: 100%;
+  margin-bottom: 0;
 }
 .data-card table thead th {
   font-size: 0.76rem;
@@ -560,9 +583,22 @@ h1, h2, h3, h4, h5, h6 {
   letter-spacing: 0.04em;
   color: var(--navy-900);
   padding: 0.85rem 1rem;
+  white-space: nowrap;
 }
 .data-card table tbody td {
   padding: 0.85rem 1rem;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: normal;
+  vertical-align: middle;
+}
+.data-card table tbody td small {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.data-card-scroll {
+  max-height: 460px;
+  overflow-y: auto;
 }
 
 /* Official Prestigious DBU Certificate */
@@ -640,12 +676,39 @@ h1, h2, h3, h4, h5, h6 {
   .dashboard-wrapper.sidebar-is-closed .main-content {
     margin-left: 0;
   }
-  .page-body { padding: 1.15rem; }
+  .topbar {
+    padding: 0.75rem 1rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .page-body { padding: 1rem; }
+}
+
+@media (max-width: 767.98px) {
+  .data-card-header {
+    padding: 0.85rem 1rem;
+  }
+  .data-card table thead th {
+    font-size: 0.7rem;
+    padding: 0.65rem 0.7rem;
+  }
+  .data-card table tbody td {
+    font-size: 0.84rem;
+    padding: 0.65rem 0.7rem;
+  }
+  .data-card .btn-sm {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.78rem;
+  }
 }
 
 @media print {
   .no-print, .sidebar, .topbar, .dbu-right-drawer-root { display: none !important; }
   .main-content { margin-left: 0 !important; padding: 0 !important; }
+  .data-card, .data-card .table-responsive, .data-card-scroll {
+    overflow: visible !important;
+    max-height: none !important;
+  }
 }
 
 /* Right Slide-Out Module Drawer & Hamburger Button */

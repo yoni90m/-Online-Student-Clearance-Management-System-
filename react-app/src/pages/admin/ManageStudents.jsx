@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Badge, Button, Col, Form, Modal, Pagination, Row, Table } from 'react-bootstrap';
+import { Badge, Button, Col, Form, InputGroup, Modal, Pagination, Row, Table } from 'react-bootstrap';
 import DashboardLayout from '../../components/DashboardLayout';
 import { useAuth } from '../../context/AuthContext';
 import { ApiService } from '../../services/api';
@@ -14,7 +14,7 @@ import {
   validateUsername
 } from '../../utils/validation';
 
-const EMPTY = { id: null, studentId: '', firstName: '', lastName: '', fullName: '', sex: 'Female', email: '', phone: '', collegeId: '', departmentId: '', faculty: '', department: '', program: '', classYear: 'Year 4 (Graduating)', academicYear: 'Year 4 (Graduating)', studyAcademicYear: '2025/2026', accountStatus: 'Active' };
+const EMPTY = { id: null, entryYear: '2019', studentId: '', firstName: '', lastName: '', fullName: '', sex: '', email: '', phone: '', collegeId: '', departmentId: '', faculty: '', department: '', program: '', classYear: '', academicYear: '', studyAcademicYear: '2025/2026', accountStatus: 'Active' };
 
 export default function ManageStudents() {
   const { showToast } = useAuth();
@@ -31,7 +31,7 @@ export default function ManageStudents() {
   const [resetPwd, setResetPwd] = useState('');
   const [resetConfirm, setResetConfirm] = useState('');
   const [page, setPage] = useState(1);
-  const pageSize = 5;
+  const [pageSize, setPageSize] = useState('ALL');
 
   const load = async () => {
     const [sList, cList] = await Promise.all([ApiService.getStudents(), ApiService.getColleges()]);
@@ -52,27 +52,41 @@ export default function ManageStudents() {
 
   const filtered = students.filter((s) => {
     const q = search.trim().toLowerCase();
-    const qMatch = !q || s.fullName.toLowerCase().includes(q) || s.studentId.toLowerCase().includes(q) || s.program.toLowerCase().includes(q);
+    const qMatch = !q
+      || (s.fullName || '').toLowerCase().includes(q)
+      || (s.studentId || '').toLowerCase().includes(q)
+      || (s.program || '').toLowerCase().includes(q)
+      || (s.email || '').toLowerCase().includes(q);
     const fMatch = facultyFilter === 'ALL' || s.faculty === facultyFilter;
     return qMatch && fMatch;
   });
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const numericPageSize = pageSize === 'ALL' ? Math.max(1, filtered.length) : Number(pageSize);
+  const totalPages = pageSize === 'ALL' ? 1 : Math.max(1, Math.ceil(filtered.length / numericPageSize));
   const safePage = Math.min(page, totalPages);
-  const pagedStudents = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const pagedStudents = pageSize === 'ALL'
+    ? filtered
+    : filtered.slice((safePage - 1) * numericPageSize, safePage * numericPageSize);
 
   const handleSave = async (e) => {
     e.preventDefault();
-    const computedFull = form.firstName || form.lastName ? `${form.firstName.trim()} ${form.lastName.trim()}`.trim() : form.fullName.trim();
-    const derivedUsername = (form.username || (form.email ? form.email.split('@')[0] : '')).trim().toLowerCase();
+    const firstTrim = (form.firstName || '').trim();
+    const lastTrim = (form.lastName || '').trim();
+    const computedFull = firstTrim || lastTrim ? `${firstTrim} ${lastTrim}`.trim() : (form.fullName || '').trim();
+    const emailTrim = (form.email || '').trim();
+    const phoneTrim = (form.phone || '').trim();
+    const progTrim = (form.program || '').trim();
+    const derivedUsername = (form.username || (emailTrim ? emailTrim.split('@')[0] : '')).trim().toLowerCase();
+
+    const isEditing = Boolean(form.id);
     const { valid, errors: nextErrors } = collectErrors({
       studentId: validateDbuId(form.studentId, 'Student ID'),
-      firstName: validatePersonName(form.firstName, 'First Name'),
-      lastName: validatePersonName(form.lastName, 'Last Name'),
-      email: validateEmail(form.email),
-      username: validateUsername(derivedUsername),
-      phone: validatePhone(form.phone),
-      program: validateLettersOnlyText(form.program, 'Program', 2, 150)
+      firstName: isEditing || firstTrim ? validatePersonName(firstTrim, 'First Name') : null,
+      lastName: isEditing || lastTrim ? validatePersonName(lastTrim, 'Last Name') : null,
+      email: isEditing || emailTrim ? validateEmail(emailTrim) : null,
+      username: derivedUsername ? validateUsername(derivedUsername) : null,
+      phone: isEditing || phoneTrim ? validatePhone(phoneTrim) : null,
+      program: isEditing || progTrim ? validateLettersOnlyText(progTrim, 'Program', 2, 150) : null
     });
     setErrors(nextErrors);
     if (!valid) {
@@ -83,13 +97,13 @@ export default function ManageStudents() {
     const payload = {
       ...form,
       studentId: normalizeDbuId(form.studentId),
-      firstName: form.firstName.trim(),
-      lastName: form.lastName.trim(),
+      firstName: firstTrim,
+      lastName: lastTrim,
       fullName: computedFull,
-      email: form.email.trim(),
+      email: emailTrim,
       username: derivedUsername,
-      phone: form.phone.trim(),
-      program: form.program.trim(),
+      phone: phoneTrim,
+      program: progTrim,
       academicYear: form.classYear || form.academicYear
     };
     try {
@@ -98,7 +112,7 @@ export default function ManageStudents() {
         showToast('Student updated.', 'success');
       } else {
         const created = await ApiService.createStudent(payload);
-        showToast(`Student added with unique ID ${created.studentId}.`, 'success');
+        showToast(`Issued Student ID ${created.studentId}. Student can now register at /register.`, 'success');
       }
       setShowModal(false);
       await load();
@@ -147,24 +161,31 @@ export default function ManageStudents() {
             setShowModal(true);
           }}
         >
-          <i className="fas fa-plus me-1" />Add Student
+          <i className="fas fa-plus me-1" />Issue Student ID
         </Button>
       </div>
 
       <div className="data-card">
         <Table responsive hover className="mb-0 align-middle">
           <thead className="table-light">
-            <tr><th>Student ID</th><th>Name</th><th>College &amp; Department</th><th>Program</th><th>Registered Date</th><th>Status</th><th className="text-end">Actions</th></tr>
+            <tr><th>Student ID</th><th>Name</th><th>College &amp; Department</th><th>Program</th><th>Registration</th><th>Status</th><th className="text-end">Actions</th></tr>
           </thead>
           <tbody>
             {pagedStudents.map((s) => (
               <tr key={s.id}>
-                <td className="fw-bold text-navy">{s.studentId}</td>
-                <td><div className="fw-semibold">{s.fullName}</div><small className="text-muted">{s.email}</small></td>
-                <td><div className="small fw-semibold">{s.faculty}</div><small className="text-muted">{s.department || '-'}</small></td>
-                <td>{s.program}</td>
-                <td className="small text-nowrap text-muted">{s.createdAt || '-'}</td>
-                <td><Badge bg={s.accountStatus === 'Active' ? 'success' : 'danger'}>{s.accountStatus}</Badge></td>
+                <td className="fw-bold text-navy text-nowrap">{s.studentId}</td>
+                <td style={{ minWidth: 190 }}>
+                  <div className="fw-semibold">{s.fullName || <span className="text-muted fst-italic">Awaiting student registration</span>}</div>
+                  <small className="text-muted">{s.email || '-'}</small>
+                </td>
+                <td style={{ minWidth: 180 }}><div className="small fw-semibold">{s.faculty || '-'}</div><small className="text-muted">{s.department || '-'}</small></td>
+                <td style={{ minWidth: 160 }}>{s.program || '-'}</td>
+                <td className="small text-nowrap">
+                  <Badge bg={s.registered ? 'info' : 'warning'} text={s.registered ? undefined : 'dark'}>
+                    {s.registered ? 'Registered' : 'ID Issued (Pending)'}
+                  </Badge>
+                </td>
+                <td className="text-nowrap"><Badge bg={s.accountStatus === 'Active' ? 'success' : 'danger'}>{s.accountStatus}</Badge></td>
                 <td className="text-end text-nowrap">
                   <Button size="sm" variant="outline-secondary" className="me-1" onClick={() => setViewTarget(s)}>View</Button>
                   <Button size="sm" variant="outline-primary" className="me-1" onClick={() => { setForm(s); setShowModal(true); }}>Edit</Button>
@@ -174,40 +195,96 @@ export default function ManageStudents() {
             ))}
           </tbody>
         </Table>
-        {totalPages > 1 && (
-          <div className="p-3 border-top d-flex justify-content-between align-items-center">
-            <small className="text-muted">Showing {pagedStudents.length} of {filtered.length} students</small>
-            <Pagination size="sm" className="mb-0">
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                <Pagination.Item key={p} active={p === safePage} onClick={() => setPage(p)}>{p}</Pagination.Item>
-              ))}
-            </Pagination>
+        <div className="p-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <small className="text-muted">Showing {pagedStudents.length} of {filtered.length} students</small>
+          <div className="d-flex align-items-center gap-2">
+            <Form.Select
+              size="sm"
+              aria-label="Rows per page"
+              value={pageSize}
+              onChange={(e) => { setPageSize(e.target.value); setPage(1); }}
+              style={{ width: 'auto' }}
+            >
+              <option value="ALL">Show All ({filtered.length})</option>
+              <option value="10">10 / page</option>
+              <option value="25">25 / page</option>
+              <option value="50">50 / page</option>
+            </Form.Select>
+            {totalPages > 1 && (
+              <Pagination size="sm" className="mb-0">
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                  <Pagination.Item key={p} active={p === safePage} onClick={() => setPage(p)}>{p}</Pagination.Item>
+                ))}
+              </Pagination>
+            )}
           </div>
-        )}
+        </div>
       </div>
 
       <Modal show={showModal} onHide={() => { setShowModal(false); setErrors({}); }} size="lg">
         <Form noValidate onSubmit={handleSave}>
-          <Modal.Header closeButton><Modal.Title className="fw-bold fs-5">{form.id ? 'Edit Student' : 'Add Student'}</Modal.Title></Modal.Header>
+          <Modal.Header closeButton><Modal.Title className="fw-bold fs-5">{form.id ? 'Edit Student' : 'Issue Student ID'}</Modal.Title></Modal.Header>
           <Modal.Body>
+            {!form.id && (
+              <div className="alert alert-info py-2 px-3 small mb-3">
+                <i className="fas fa-id-card me-2" />
+                Enter or generate a unique <strong>DBU Student ID</strong> to save in the database. Other fields are optional—the student will fill in their First Name, Last Name, Email, and details when registering on <code>/register</code>.
+              </div>
+            )}
             <Row className="g-3">
-              <Col md={4}>
-                <Form.Label>ID Number {!form.id && <span className="badge bg-primary-subtle text-primary">Unique DBU</span>}</Form.Label>
-                <Form.Control required isInvalid={Boolean(errors.studentId)} placeholder="DBU1501580" className="fw-bold text-navy" value={form.studentId} onChange={(e) => { setForm({ ...form, studentId: e.target.value.toUpperCase() }); setErrors({ ...errors, studentId: null }); }} />
-                <Form.Control.Feedback type="invalid">{errors.studentId}</Form.Control.Feedback>
+              {!form.id && (
+                <Col md={4}>
+                  <Form.Label>Batch Year (for Generate)</Form.Label>
+                  <Form.Select
+                    value={form.entryYear || '2019'}
+                    onChange={(e) => setForm({ ...form, entryYear: e.target.value })}
+                  >
+                    <option value="2019">2019 (DBU19xxxx)</option>
+                    <option value="2018">2018 (DBU18xxxx)</option>
+                    <option value="2017">2017 (DBU17xxxx)</option>
+                    <option value="2016">2016 (DBU16xxxx)</option>
+                    <option value="2015">2015 (DBU15xxxx)</option>
+                    <option value="2026">2026 (DBU26xxxx)</option>
+                  </Form.Select>
+                </Col>
+              )}
+              <Col md={form.id ? 4 : 8}>
+                <Form.Label>Student ID Number <span className="badge bg-primary-subtle text-primary">Required • Unique DBU</span></Form.Label>
+                <InputGroup hasValidation>
+                  <Form.Control required isInvalid={Boolean(errors.studentId)} placeholder="DBU190001" className="fw-bold text-navy" value={form.studentId} onChange={(e) => { setForm({ ...form, studentId: e.target.value.toUpperCase() }); setErrors({ ...errors, studentId: null }); }} />
+                  {!form.id && (
+                    <Button
+                      type="button"
+                      variant="outline-primary"
+                      size="sm"
+                      onClick={async () => {
+                        try {
+                          const nextId = await ApiService.getNextAdminStudentId(form.entryYear || '2019');
+                          setForm({ ...form, studentId: nextId });
+                          setErrors({ ...errors, studentId: null });
+                        } catch (err) {
+                          showToast(err.message || 'Unable to generate ID.', 'danger');
+                        }
+                      }}
+                    >
+                      Generate ID
+                    </Button>
+                  )}
+                  <Form.Control.Feedback type="invalid">{errors.studentId}</Form.Control.Feedback>
+                </InputGroup>
               </Col>
-              <Col md={4}><Form.Label>First Name</Form.Label><Form.Control required isInvalid={Boolean(errors.firstName)} value={form.firstName} onChange={(e) => { setForm({ ...form, firstName: e.target.value }); setErrors({ ...errors, firstName: null }); }} /><Form.Control.Feedback type="invalid">{errors.firstName}</Form.Control.Feedback></Col>
-              <Col md={4}><Form.Label>Last Name</Form.Label><Form.Control required isInvalid={Boolean(errors.lastName)} value={form.lastName} onChange={(e) => { setForm({ ...form, lastName: e.target.value }); setErrors({ ...errors, lastName: null }); }} /><Form.Control.Feedback type="invalid">{errors.lastName}</Form.Control.Feedback></Col>
-              <Col md={4}><Form.Label>Sex</Form.Label><Form.Select value={form.sex || 'Female'} onChange={(e) => setForm({ ...form, sex: e.target.value })}><option value="Female">Female</option><option value="Male">Male</option></Form.Select></Col>
-              <Col md={4}><Form.Label>Email</Form.Label><Form.Control required type="email" isInvalid={Boolean(errors.email)} value={form.email} onChange={(e) => { setForm({ ...form, email: e.target.value }); setErrors({ ...errors, email: null }); }} /><Form.Control.Feedback type="invalid">{errors.email}</Form.Control.Feedback></Col>
-              <Col md={4}><Form.Label>Username</Form.Label><Form.Control isInvalid={Boolean(errors.username)} value={form.username || (form.email ? form.email.split('@')[0] : '')} onChange={(e) => { setForm({ ...form, username: e.target.value }); setErrors({ ...errors, username: null }); }} /><Form.Control.Feedback type="invalid">{errors.username}</Form.Control.Feedback></Col>
-              <Col md={4}><Form.Label>Phone</Form.Label><Form.Control required isInvalid={Boolean(errors.phone)} value={form.phone} onChange={(e) => { setForm({ ...form, phone: e.target.value }); setErrors({ ...errors, phone: null }); }} /><Form.Control.Feedback type="invalid">{errors.phone}</Form.Control.Feedback></Col>
+              <Col md={4}><Form.Label>First Name {!form.id && <small className="text-muted">(Optional)</small>}</Form.Label><Form.Control required={Boolean(form.id)} isInvalid={Boolean(errors.firstName)} value={form.firstName || ''} onChange={(e) => { setForm({ ...form, firstName: e.target.value }); setErrors({ ...errors, firstName: null }); }} /><Form.Control.Feedback type="invalid">{errors.firstName}</Form.Control.Feedback></Col>
+              <Col md={4}><Form.Label>Last Name {!form.id && <small className="text-muted">(Optional)</small>}</Form.Label><Form.Control required={Boolean(form.id)} isInvalid={Boolean(errors.lastName)} value={form.lastName || ''} onChange={(e) => { setForm({ ...form, lastName: e.target.value }); setErrors({ ...errors, lastName: null }); }} /><Form.Control.Feedback type="invalid">{errors.lastName}</Form.Control.Feedback></Col>
+              <Col md={4}><Form.Label>Sex {!form.id && <small className="text-muted">(Optional)</small>}</Form.Label><Form.Select value={form.sex || ''} onChange={(e) => setForm({ ...form, sex: e.target.value })}><option value="">Let student choose...</option><option value="Female">Female</option><option value="Male">Male</option></Form.Select></Col>
+              <Col md={4}><Form.Label>Email {!form.id && <small className="text-muted">(Optional)</small>}</Form.Label><Form.Control required={Boolean(form.id)} type="email" isInvalid={Boolean(errors.email)} value={form.email || ''} onChange={(e) => { setForm({ ...form, email: e.target.value }); setErrors({ ...errors, email: null }); }} /><Form.Control.Feedback type="invalid">{errors.email}</Form.Control.Feedback></Col>
+              <Col md={4}><Form.Label>Username {!form.id && <small className="text-muted">(Optional)</small>}</Form.Label><Form.Control isInvalid={Boolean(errors.username)} value={form.username || ''} onChange={(e) => { setForm({ ...form, username: e.target.value }); setErrors({ ...errors, username: null }); }} /><Form.Control.Feedback type="invalid">{errors.username}</Form.Control.Feedback></Col>
+              <Col md={4}><Form.Label>Phone {!form.id && <small className="text-muted">(Optional)</small>}</Form.Label><Form.Control required={Boolean(form.id)} isInvalid={Boolean(errors.phone)} value={form.phone || ''} onChange={(e) => { setForm({ ...form, phone: e.target.value }); setErrors({ ...errors, phone: null }); }} /><Form.Control.Feedback type="invalid">{errors.phone}</Form.Control.Feedback></Col>
               <Col md={6}><Form.Label>Address</Form.Label><Form.Control value={form.address || ''} placeholder="Campus / Residential address" onChange={(e) => setForm({ ...form, address: e.target.value })} /></Col>
               <Col md={6}><Form.Label>Emergency Contact</Form.Label><Form.Control value={form.emergencyContact || ''} placeholder="Name (+251 ...)" onChange={(e) => setForm({ ...form, emergencyContact: e.target.value })} /></Col>
               <Col md={6}>
-                <Form.Label>College</Form.Label>
+                <Form.Label>College {!form.id && <small className="text-muted">(Optional)</small>}</Form.Label>
                 <Form.Select
-                  required
+                  required={Boolean(form.id)}
                   value={form.collegeId || (colleges.find((c) => c.name === form.faculty)?.id || '')}
                   onChange={(e) => {
                     const cid = e.target.value;
@@ -220,10 +297,10 @@ export default function ManageStudents() {
                 </Form.Select>
               </Col>
               <Col md={6}>
-                <Form.Label>Department</Form.Label>
+                <Form.Label>Department {!form.id && <small className="text-muted">(Optional)</small>}</Form.Label>
                 {deptOptions.length > 0 ? (
                   <Form.Select
-                    required
+                    required={Boolean(form.id)}
                     value={form.departmentId || (deptOptions.find((d) => d.name === form.department)?.id || '')}
                     onChange={(e) => {
                       const did = e.target.value;
@@ -238,8 +315,8 @@ export default function ManageStudents() {
                   <Form.Control value={form.department || ''} placeholder="Department" onChange={(e) => setForm({ ...form, department: e.target.value })} />
                 )}
               </Col>
-              <Col md={4}><Form.Label>Program</Form.Label><Form.Control required isInvalid={Boolean(errors.program)} value={form.program} onChange={(e) => { setForm({ ...form, program: e.target.value }); setErrors({ ...errors, program: null }); }} /><Form.Control.Feedback type="invalid">{errors.program}</Form.Control.Feedback></Col>
-              <Col md={4}><Form.Label>Class / Year</Form.Label><Form.Control required value={form.classYear || form.academicYear} onChange={(e) => setForm({ ...form, classYear: e.target.value })} /></Col>
+              <Col md={4}><Form.Label>Program {!form.id && <small className="text-muted">(Optional)</small>}</Form.Label><Form.Control required={Boolean(form.id)} isInvalid={Boolean(errors.program)} value={form.program || ''} onChange={(e) => { setForm({ ...form, program: e.target.value }); setErrors({ ...errors, program: null }); }} /><Form.Control.Feedback type="invalid">{errors.program}</Form.Control.Feedback></Col>
+              <Col md={4}><Form.Label>Class / Year</Form.Label><Form.Control required={Boolean(form.id)} value={form.classYear || form.academicYear || ''} placeholder="e.g. Year 4 (Graduating)" onChange={(e) => setForm({ ...form, classYear: e.target.value })} /></Col>
               <Col md={4}><Form.Label>Academic Year</Form.Label><Form.Control required value={form.studyAcademicYear || '2025/2026'} onChange={(e) => setForm({ ...form, studyAcademicYear: e.target.value })} /></Col>
               {form.id && (
                 <Col md={4}>

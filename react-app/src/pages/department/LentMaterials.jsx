@@ -242,11 +242,11 @@ export default function LentMaterials() {
             ) : (
               filtered.map((m) => (
                 <tr key={m.id}>
-                  <td className="fw-bold text-primary">{m.itemCode}</td>
-                  <td><div className="fw-semibold">{m.itemName} (x{m.quantity})</div><small className="text-muted">{m.notes}</small></td>
-                  <td><div className="fw-semibold">{m.studentName}</div><small className="text-muted">{m.studentId}</small></td>
+                  <td className="fw-bold text-primary text-nowrap">{m.itemCode}</td>
+                  <td style={{ minWidth: 200 }}><div className="fw-semibold">{m.itemName} (x{m.quantity})</div><small className="text-muted">{m.notes}</small></td>
+                  <td style={{ minWidth: 160 }}><div className="fw-semibold">{m.studentName}</div><small className="text-muted text-nowrap">{m.studentId}</small></td>
                   <td className="small text-nowrap">{m.lentDate}</td>
-                  <td>
+                  <td className="text-nowrap">
                     <Badge bg={m.status === 'Returned' || m.status === 'Paid' || m.status === 'Cleared' ? 'success' : m.status === 'Fine Due' ? 'warning' : 'danger'}>
                       {m.status}
                     </Badge>
@@ -287,7 +287,7 @@ export default function LentMaterials() {
               <Form.Select required value={form.studentId} onChange={(e) => handleStudentPick(e.target.value)}>
                 <option value="">Select student...</option>
                 {students.map((s) => (
-                  <option key={s.id} value={s.studentId}>{s.studentId} &mdash; {s.fullName}</option>
+                  <option key={s.id} value={s.studentId}>{s.studentId} &mdash; {s.fullName || 'Unregistered'}</option>
                 ))}
               </Form.Select>
             </div>

@@ -48,7 +48,7 @@ class ValidationAndRegistrationTest {
     }
 
     @Test
-    void registerStudentShouldRejectDuplicateOrInvalidDbuStudentId() {
+    void registerStudentShouldRejectUnissuedAlreadyRegisteredMismatchedOrInvalidInputs() {
         UserAccountRepository userRepo = mock(UserAccountRepository.class);
         StudentRepository studentRepo = mock(StudentRepository.class);
         CollegeRepository collegeRepo = mock(CollegeRepository.class);
@@ -63,35 +63,110 @@ class ValidationAndRegistrationTest {
         ResponseStatusException badIdEx = assertThrows(ResponseStatusException.class, () -> authService.registerStudent(invalidIdBody));
         assertEquals(400, badIdEx.getStatusCode().value());
 
-        when(studentRepo.findByStudentIdIgnoreCase("DBU1501580")).thenReturn(Optional.of(new Student()));
+        // Non-student / ID not issued by Admin -> 403 Forbidden
+        when(studentRepo.findByStudentIdIgnoreCase("DBU199999")).thenReturn(Optional.empty());
+        Map<String, String> unissuedBody = baseRegistrationPayload("DBU199999");
+        ResponseStatusException unissuedEx = assertThrows(ResponseStatusException.class, () -> authService.registerStudent(unissuedBody));
+        assertEquals(403, unissuedEx.getStatusCode().value());
+        Map<String, Object> verifyUnissued = authService.verifyIssuedStudentId("DBU199999");
+        assertEquals(false, verifyUnissued.get("eligible"));
+        assertEquals("NOT_ISSUED", verifyUnissued.get("status"));
+
+        // Already claimed / registered ID -> 409 Conflict
+        Student existingClaimed = new Student();
+        existingClaimed.setId(1L);
+        existingClaimed.setStudentId("DBU1501580");
+        when(studentRepo.findByStudentIdIgnoreCase("DBU1501580")).thenReturn(Optional.of(existingClaimed));
+        when(userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCaseOrUsernameIgnoreCase("DBU1501580", "DBU1501580", "DBU1501580"))
+                .thenReturn(Optional.of(new UserAccount()));
         Map<String, String> dupIdBody = baseRegistrationPayload("DBU1501580");
         ResponseStatusException dupEx = assertThrows(ResponseStatusException.class, () -> authService.registerStudent(dupIdBody));
         assertEquals(409, dupEx.getStatusCode().value());
+
+        // Admin-issued student with numeric name or mismatched name
+        Student issued = new Student();
+        issued.setId(99L);
+        issued.setStudentId("DBU190099");
+        issued.setFirstName("Selamawit");
+        issued.setLastName("Tadesse");
+        issued.setFullName("Selamawit Tadesse");
+        when(studentRepo.findByStudentIdIgnoreCase("DBU190099")).thenReturn(Optional.of(issued));
+        when(userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCaseOrUsernameIgnoreCase("DBU190099", "DBU190099", "DBU190099"))
+                .thenReturn(Optional.empty());
 
         Map<String, String> numericNameBody = baseRegistrationPayload("DBU190099");
         numericNameBody.put("firstName", "Selam99");
         ResponseStatusException nameEx = assertThrows(ResponseStatusException.class, () -> authService.registerStudent(numericNameBody));
         assertEquals(400, nameEx.getStatusCode().value());
+
+        Map<String, String> wrongPersonBody = baseRegistrationPayload("DBU190099");
+        wrongPersonBody.put("firstName", "Abebe");
+        ResponseStatusException mismatchEx = assertThrows(ResponseStatusException.class, () -> authService.registerStudent(wrongPersonBody));
+        assertEquals(403, mismatchEx.getStatusCode().value());
     }
 
     @Test
-    void registerStudentShouldKeepUniqueEnteredDbuStudentId() {
+    void registerStudentShouldSucceedForVerifiedAdminIssuedStudentId() {
         UserAccountRepository userRepo = mock(UserAccountRepository.class);
         StudentRepository studentRepo = mock(StudentRepository.class);
         CollegeRepository collegeRepo = mock(CollegeRepository.class);
         AcademicDepartmentRepository acadRepo = mock(AcademicDepartmentRepository.class);
         AuthService authService = new AuthService(userRepo, studentRepo, collegeRepo, acadRepo, new BCryptPasswordEncoder(), new JwtService());
 
-        when(studentRepo.findByStudentIdIgnoreCase("DBU190099")).thenReturn(Optional.empty());
+        Student issued = new Student();
+        issued.setId(99L);
+        issued.setStudentId("DBU190099");
+        issued.setFirstName("Selamawit");
+        issued.setLastName("Tadesse");
+        issued.setFullName("Selamawit Tadesse");
+        issued.setAccountStatus("Active");
+
+        when(studentRepo.findByStudentIdIgnoreCase("DBU190099")).thenReturn(Optional.of(issued));
         when(userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCaseOrUsernameIgnoreCase(anyString(), anyString(), anyString())).thenReturn(Optional.empty());
         when(studentRepo.findByEmailIgnoreCase(anyString())).thenReturn(Optional.empty());
         when(userRepo.findByEmailIgnoreCase(anyString())).thenReturn(Optional.empty());
         when(studentRepo.save(any(Student.class))).thenAnswer(inv -> inv.getArgument(0));
         when(userRepo.save(any(UserAccount.class))).thenAnswer(inv -> inv.getArgument(0));
 
+        Map<String, Object> verifyOk = authService.verifyIssuedStudentId("dbu190099");
+        assertEquals(true, verifyOk.get("eligible"));
+
         Student saved = authService.registerStudent(baseRegistrationPayload("dbu190099"));
         assertEquals("DBU190099", saved.getStudentId());
         assertEquals("Selamawit Tadesse", saved.getFullName());
+        assertTrue(saved.isRegistered());
+    }
+
+    @Test
+    void registerStudentShouldAllowStudentToFillNameAndInfoWhenAdminIssuedIdOnly() {
+        UserAccountRepository userRepo = mock(UserAccountRepository.class);
+        StudentRepository studentRepo = mock(StudentRepository.class);
+        CollegeRepository collegeRepo = mock(CollegeRepository.class);
+        AcademicDepartmentRepository acadRepo = mock(AcademicDepartmentRepository.class);
+        AuthService authService = new AuthService(userRepo, studentRepo, collegeRepo, acadRepo, new BCryptPasswordEncoder(), new JwtService());
+
+        // Admin issued only the Student ID (firstName, lastName, fullName, email left null)
+        Student idOnlyIssued = new Student();
+        idOnlyIssued.setId(105L);
+        idOnlyIssued.setStudentId("DBU190555");
+        idOnlyIssued.setAccountStatus("Active");
+
+        when(studentRepo.findByStudentIdIgnoreCase("DBU190555")).thenReturn(Optional.of(idOnlyIssued));
+        when(userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCaseOrUsernameIgnoreCase(anyString(), anyString(), anyString())).thenReturn(Optional.empty());
+        when(studentRepo.findByEmailIgnoreCase(anyString())).thenReturn(Optional.empty());
+        when(userRepo.findByEmailIgnoreCase(anyString())).thenReturn(Optional.empty());
+        when(studentRepo.save(any(Student.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(userRepo.save(any(UserAccount.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Map<String, Object> verifyOk = authService.verifyIssuedStudentId("DBU190555");
+        assertEquals(true, verifyOk.get("eligible"));
+
+        Student saved = authService.registerStudent(baseRegistrationPayload("DBU190555"));
+        assertEquals("DBU190555", saved.getStudentId());
+        assertEquals("Selamawit", saved.getFirstName());
+        assertEquals("Tadesse", saved.getLastName());
+        assertEquals("Selamawit Tadesse", saved.getFullName());
+        assertTrue(saved.isRegistered());
     }
 
     private Map<String, String> baseRegistrationPayload(String studentId) {

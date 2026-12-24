@@ -31,16 +31,6 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.addEventListener('click', () => setRole(btn.dataset.role));
   });
 
-  document.querySelectorAll('.quick-demo-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const role = btn.dataset.demoRole;
-      setRole(role);
-      identifierInput.value = demoDefaults[role].id;
-      passwordInput.value = demoDefaults[role].pwd;
-      UI.showToast(`Autofilled ${role.replace('_', ' ')} demo credentials.`, 'info');
-    });
-  });
-
   togglePwdBtn?.addEventListener('click', () => {
     const isHidden = passwordInput.type === 'password';
     passwordInput.type = isHidden ? 'text' : 'password';

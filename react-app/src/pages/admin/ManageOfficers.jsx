@@ -127,15 +127,15 @@ export default function ManageOfficers() {
           <tbody>
             {filtered.map((o) => (
               <tr key={o.id}>
-                <td className="fw-bold text-navy">{o.staffId}</td>
-                <td><div className="fw-semibold">{o.fullName}</div><small className="text-muted">{o.email}</small></td>
-                <td>
+                <td className="fw-bold text-navy text-nowrap">{o.staffId}</td>
+                <td style={{ minWidth: 190 }}><div className="fw-semibold">{o.fullName}</div><small className="text-muted">{o.email}</small></td>
+                <td style={{ minWidth: 190 }}>
                   <div className="fw-semibold small">{o.academicDepartmentName || o.departmentName}</div>
                   {o.collegeName && <small className="text-muted">{o.collegeName}</small>}
                 </td>
-                <td className="small">{o.phone}</td>
+                <td className="small text-nowrap">{o.phone}</td>
                 <td className="small text-nowrap text-muted">{o.createdAt || '-'}</td>
-                <td><Badge bg={o.status === 'Active' ? 'success' : 'secondary'}>{o.status}</Badge></td>
+                <td className="text-nowrap"><Badge bg={o.status === 'Active' ? 'success' : 'secondary'}>{o.status}</Badge></td>
                 <td className="text-end text-nowrap">
                   <Button size="sm" variant="outline-secondary" className="me-1" onClick={() => setViewTarget(o)}>View</Button>
                   <Button size="sm" variant="outline-primary" onClick={() => { setForm({ ...o, username: o.username || (o.email || '').split('@')[0] }); setShowModal(true); }}>Edit</Button>

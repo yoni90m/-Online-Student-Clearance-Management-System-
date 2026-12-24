@@ -88,11 +88,12 @@ export function AuthProvider({ children }) {
     if (!selectedUser) {
       const students = DemoStore.getData().students;
       const matched = students.find((s) => {
-        const uname = (s.username || s.email.split('@')[0]).toLowerCase();
-        return s.email.toLowerCase() === normalized || s.studentId.toLowerCase() === normalized || uname === normalized;
+        const emailLower = (s.email || '').toLowerCase();
+        const uname = (s.username || (emailLower ? emailLower.split('@')[0] : '')).toLowerCase();
+        return (emailLower && emailLower === normalized) || s.studentId.toLowerCase() === normalized || (uname && uname === normalized);
       });
       const expectedPwd = matched?.password || 'Student@2026';
-      if (matched && pwd === expectedPwd) {
+      if (matched && pwd === expectedPwd && matched.registered !== false) {
         if (matched.accountStatus !== 'Active') {
           throw new Error('This student account is suspended. Contact Registrar.');
         }

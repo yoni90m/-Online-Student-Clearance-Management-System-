@@ -28,10 +28,39 @@ export default function ClearanceStatus() {
     await load();
   };
 
+  const isFullyClearedRecord = (record) => {
+    const list = Array.isArray(record?.departmentReviews) ? record.departmentReviews : [];
+    return (
+      record?.overallStatus === 'Fully Cleared' &&
+      list.length > 0 &&
+      list.every((r) => r.status === 'Approved')
+    );
+  };
+
   const reviews = req?.departmentReviews || [];
   const approved = reviews.filter((r) => r.status === 'Approved').length;
+  const remainingApprovals = Math.max(0, reviews.length - approved);
+  const isFullyCleared = isFullyClearedRecord(req);
   const pct = reviews.length ? Math.round((approved / reviews.length) * 100) : 0;
   const filtered = reviews.filter((r) => filter === 'ALL' || r.status === filter);
+
+  const handleOpenCertificate = async () => {
+    if (!req) return;
+    if (!isFullyCleared) {
+      showToast(`Certificate download is locked until all ${reviews.length} departments approve (${remainingApprovals} remaining).`, 'warning');
+      return;
+    }
+    try {
+      const verifiedCert = await ApiService.getClearanceCertificate(req.id);
+      if (!isFullyClearedRecord(verifiedCert)) {
+        showToast('Certificate download is locked until all required departments approve your clearance.', 'warning');
+        return;
+      }
+      setCertRecord(verifiedCert);
+    } catch (err) {
+      showToast(err.message || 'Certificate download is locked until all department approvals finish.', 'warning');
+    }
+  };
 
   return (
     <DashboardLayout role="STUDENT" pageTitle="Clearance Status & Certificate" pageSubtitle="Track Departmental Sign-offs">
@@ -45,13 +74,27 @@ export default function ClearanceStatus() {
             </div>
             <div className="d-flex flex-wrap align-items-center gap-2">
               <StatusBadge status={req.overallStatus} />
-              <Button size="sm" className="btn-accent" onClick={() => setCertRecord(req)}>
-                <i className="fas fa-certificate me-1" />{req.overallStatus === 'Fully Cleared' ? 'Download / Print Certificate' : 'Preview Certificate'}
+              <Button
+                size="sm"
+                className={isFullyCleared ? 'btn-accent' : 'btn-secondary'}
+                disabled={!isFullyCleared}
+                onClick={handleOpenCertificate}
+                title={isFullyCleared ? 'Download or print your official clearance certificate' : 'Locked until all required departments approve'}
+              >
+                <i className={`fas ${isFullyCleared ? 'fa-certificate' : 'fa-lock'} me-1`} />
+                {isFullyCleared ? 'Download / Print Certificate' : 'Certificate Locked'}
               </Button>
             </div>
           </div>
           <ProgressBar now={pct} variant="info" className="mt-3" style={{ height: 10 }} />
         </div>
+      )}
+
+      {req && !isFullyCleared && (
+        <Alert variant="info" className="no-print small mb-3">
+          <i className="fas fa-lock me-2" />
+          Your official clearance certificate can only be downloaded after all required departments approve ({approved} of {reviews.length} approved, {remainingApprovals} remaining).
+        </Alert>
       )}
 
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
@@ -61,9 +104,6 @@ export default function ClearanceStatus() {
           <option value="Pending">Pending</option>
           <option value="Rejected">Rejected</option>
         </Form.Select>
-        <Button size="sm" variant="outline-primary" onClick={async () => setCertRecord(await ApiService.getStudentClearance('DBU-1501-92'))}>
-          <i className="fas fa-award me-1" />View Sample Fully Cleared Certificate
-        </Button>
       </div>
 
       <Row className="g-3 mb-4 no-print">
@@ -141,7 +181,7 @@ export default function ClearanceStatus() {
                   <Col md={6}><strong>Program:</strong> {certRecord.program}</Col>
                   <Col md={6}><strong>Certificate No:</strong> {certRecord.certificateNo || certRecord.referenceNo}</Col>
                 </Row>
-                <Table size="sm" bordered className="mb-4">
+                <Table size="sm" bordered responsive className="mb-4">
                   <thead className="table-light"><tr><th>Department</th><th>Status</th><th>Officer</th><th>Date</th></tr></thead>
                   <tbody>
                     {certRecord.departmentReviews.map((d) => (
@@ -159,19 +199,26 @@ export default function ClearanceStatus() {
         </Modal.Body>
         <Modal.Footer className="no-print">
           <Button variant="outline-secondary" onClick={() => setCertRecord(null)}>Close</Button>
-          <Button variant="outline-primary" onClick={() => {
-            if (!certRecord) return;
-            const htmlDoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>DBU Clearance Certificate - ${certRecord.studentId}</title><style>body{font-family:Arial,sans-serif;padding:32px;color:#0f172a}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left;font-size:13px}th{background:#f1f5f9}.box{border:4px double #0f2942;padding:24px}</style></head><body><div class="box"><h2>DEBRE BERHAN UNIVERSITY</h2><p><strong>Official Student Clearance Certificate</strong> &bull; ${certRecord.certificateNo || certRecord.referenceNo}</p><p><strong>Student:</strong> ${certRecord.studentName} (${certRecord.studentId})<br><strong>Program:</strong> ${certRecord.program} | <strong>College:</strong> ${certRecord.faculty}<br><strong>Status:</strong> ${certRecord.overallStatus}</p><table><thead><tr><th>Department</th><th>Status</th><th>Officer</th><th>Date</th></tr></thead><tbody>${certRecord.departmentReviews.map((d) => `<tr><td>${d.departmentName}</td><td>${d.status}</td><td>${d.officerName || '-'}</td><td>${d.reviewedAt || 'Pending'}</td></tr>`).join('')}</tbody></table></div></body></html>`;
-            const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `DBU-Clearance-${certRecord.studentId}.html`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast('Saved cleared clearance form file.', 'success');
-          }}><i className="fas fa-download me-1" />Save Clearance Form</Button>
-          <Button className="btn-navy" onClick={() => window.print()}><i className="fas fa-print me-1" />Print / Save PDF</Button>
+          {isFullyClearedRecord(certRecord) && (
+            <>
+              <Button variant="outline-primary" onClick={() => {
+                if (!isFullyClearedRecord(certRecord)) return;
+                const htmlDoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>DBU Clearance Certificate - ${certRecord.studentId}</title><style>body{font-family:Arial,sans-serif;padding:32px;color:#0f172a}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left;font-size:13px}th{background:#f1f5f9}.box{border:4px double #0f2942;padding:24px}</style></head><body><div class="box"><h2>DEBRE BERHAN UNIVERSITY</h2><p><strong>Official Student Clearance Certificate</strong> &bull; ${certRecord.certificateNo || certRecord.referenceNo}</p><p><strong>Student:</strong> ${certRecord.studentName} (${certRecord.studentId})<br><strong>Program:</strong> ${certRecord.program} | <strong>College:</strong> ${certRecord.faculty}<br><strong>Status:</strong> ${certRecord.overallStatus}</p><table><thead><tr><th>Department</th><th>Status</th><th>Officer</th><th>Date</th></tr></thead><tbody>${certRecord.departmentReviews.map((d) => `<tr><td>${d.departmentName}</td><td>${d.status}</td><td>${d.officerName || '-'}</td><td>${d.reviewedAt || 'Pending'}</td></tr>`).join('')}</tbody></table></div></body></html>`;
+                const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `DBU-Clearance-${certRecord.studentId}.html`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('Saved cleared clearance form file.', 'success');
+              }}><i className="fas fa-download me-1" />Save Clearance Form</Button>
+              <Button className="btn-navy" onClick={() => {
+                if (!isFullyClearedRecord(certRecord)) return;
+                window.print();
+              }}><i className="fas fa-print me-1" />Print / Save PDF</Button>
+            </>
+          )}
         </Modal.Footer>
       </Modal>
     </DashboardLayout>

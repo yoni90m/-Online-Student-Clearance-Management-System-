@@ -24,20 +24,6 @@ export default function LoginPage() {
     showToast('Password recovery instructions generated.', 'success');
   };
 
-  const handleQuickSignIn = async (emailOrId, pwd) => {
-    setIdentifier(emailOrId);
-    setPassword(pwd);
-    try {
-      const user = await login({ emailOrId, password: pwd });
-      showToast(`Signed in as ${user.fullName}`, 'success');
-      if (user.role === 'ADMIN') navigate('/admin/dashboard');
-      else if (user.role === 'DEPARTMENT_OFFICER') navigate('/department/dashboard');
-      else navigate('/student/dashboard');
-    } catch (err) {
-      showToast(err.message || 'Quick sign in failed.', 'danger');
-    }
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setValidated(true);
@@ -154,42 +140,6 @@ export default function LoginPage() {
                     Sign In <i className="fas fa-arrow-right ms-1" />
                   </Button>
                 </Form>
-
-                <div className="bg-light border rounded-3 p-3 mt-3 small text-secondary">
-                  <div className="fw-semibold text-navy mb-2">
-                    <i className="fas fa-bolt me-1 text-primary" />Quick Sign In (All Actors &amp; Officers):
-                  </div>
-                  <div className="d-flex flex-wrap gap-1 mb-2">
-                    {[
-                      { label: 'Student', id: 'DBU1501580', pwd: 'Student@2026', icon: 'fa-user-graduate' },
-                      { label: 'Software Eng.', id: 'DBU2502501', pwd: 'Officer@2026', icon: 'fa-code' },
-                      { label: 'Computer Sci.', id: 'DBU2502502', pwd: 'Officer@2026', icon: 'fa-laptop-code' },
-                      { label: 'Library', id: 'DBU2501001', pwd: 'Officer@2026', icon: 'fa-book' },
-                      { label: 'Finance', id: 'DBU2501002', pwd: 'Officer@2026', icon: 'fa-coins' },
-                      { label: 'Registrar', id: 'DBU2501003', pwd: 'Officer@2026', icon: 'fa-file-signature' },
-                      { label: 'Dormitory', id: 'DBU2501004', pwd: 'Officer@2026', icon: 'fa-bed' },
-                      { label: 'ICT', id: 'DBU2501005', pwd: 'Officer@2026', icon: 'fa-laptop' },
-                      { label: 'Cafeteria', id: 'DBU2501006', pwd: 'Officer@2026', icon: 'fa-utensils' },
-                      { label: 'Book Store', id: 'DBU2501007', pwd: 'Officer@2026', icon: 'fa-book-open' },
-                      { label: 'Admin', id: 'DBU3501001', pwd: 'Admin@2026', icon: 'fa-user-shield' }
-                    ].map((actor) => (
-                      <Button
-                        key={actor.id}
-                        type="button"
-                        size="sm"
-                        variant="outline-primary"
-                        className="rounded-pill px-2 py-1 fw-semibold"
-                        style={{ fontSize: '0.75rem' }}
-                        onClick={() => handleQuickSignIn(actor.id, actor.pwd)}
-                      >
-                        <i className={`fas ${actor.icon} me-1`} />{actor.label}
-                      </Button>
-                    ))}
-                  </div>
-                  <div className="text-muted" style={{ fontSize: '0.73rem' }}>
-                    Student: <code>DBU1501580</code> &bull; Officers: <code>DBU2501001</code>–<code>DBU2501007</code> &bull; Admin: <code>DBU3501001</code>
-                  </div>
-                </div>
 
                 <div className="text-center small text-secondary pt-3 mt-3 border-top">
                   New Student? <Link to="/register" className="fw-bold text-primary">Create Clearance Account</Link>

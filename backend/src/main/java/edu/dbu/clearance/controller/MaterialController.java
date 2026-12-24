@@ -104,9 +104,20 @@ public class MaterialController {
     }
 
     @PostMapping("/upload-central")
-    @SuppressWarnings("unchecked")
-    public int uploadCentral(@RequestBody Map<String, Object> payload) {
-        Long deptId = Long.valueOf(String.valueOf(payload.get("departmentId")));
+    public int uploadCentral(@RequestBody Map<String, Object> payload, Authentication auth) {
+        Object rawDeptId = payload.get("departmentId");
+        Long requestedDeptId = null;
+        if (rawDeptId != null && !String.valueOf(rawDeptId).isBlank()) {
+            try {
+                requestedDeptId = Long.valueOf(String.valueOf(rawDeptId).trim());
+            } catch (NumberFormatException ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid departmentId.");
+            }
+        }
+        Long deptId = resolveOfficerDeptId(auth, requestedDeptId);
+        if (deptId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "departmentId is required.");
+        }
         List<LentMaterial> pending = materialRepo.findByDepartmentIdOrderByIdDesc(deptId);
         int count = 0;
         for (LentMaterial m : pending) {
@@ -122,14 +133,18 @@ public class MaterialController {
                 if (obj instanceof Map<?, ?> row) {
                     LentMaterial imported = new LentMaterial();
                     imported.setDepartmentId(deptId);
-                    imported.setDepartmentName(String.valueOf(row.get("departmentName") != null ? row.get("departmentName") : "Department #" + deptId));
-                    imported.setStudentId(String.valueOf(row.get("studentId")));
-                    imported.setStudentName(String.valueOf(row.get("studentName") != null ? row.get("studentName") : row.get("studentId")));
-                    imported.setItemCode(String.valueOf(row.get("itemCode") != null ? row.get("itemCode") : "CSV-ITEM"));
-                    imported.setItemName(String.valueOf(row.get("itemName")));
-                    imported.setLentDate(String.valueOf(row.get("lentDate") != null ? row.get("lentDate") : LocalDateTime.now().toLocalDate().toString()));
-                    imported.setStatus(String.valueOf(row.get("status") != null ? row.get("status") : "Unreturned"));
-                    imported.setNotes(String.valueOf(row.get("notes") != null ? row.get("notes") : "Imported from CSV"));
+                    imported.setDepartmentName(row.get("departmentName") != null && !String.valueOf(row.get("departmentName")).isBlank()
+                            ? String.valueOf(row.get("departmentName"))
+                            : "Department #" + deptId);
+                    imported.setStudentId(row.get("studentId") != null ? String.valueOf(row.get("studentId")) : "");
+                    imported.setStudentName(row.get("studentName") != null ? String.valueOf(row.get("studentName")) : "");
+                    imported.setItemCode(row.get("itemCode") != null ? String.valueOf(row.get("itemCode")) : "CSV-ITEM");
+                    imported.setItemName(row.get("itemName") != null ? String.valueOf(row.get("itemName")) : "");
+                    imported.setQuantity(1);
+                    imported.setLentDate(row.get("lentDate") != null ? String.valueOf(row.get("lentDate")) : LocalDateTime.now().toLocalDate().toString());
+                    imported.setStatus(row.get("status") != null ? String.valueOf(row.get("status")) : "Unreturned");
+                    imported.setNotes(row.get("notes") != null ? String.valueOf(row.get("notes")) : "Imported from CSV");
+                    validateMaterial(imported);
                     imported.setSyncedToCentral(true);
                     materialRepo.save(imported);
                     count++;

@@ -17,6 +17,11 @@ public class AuthController {
         this.authService = authService;
     }
 
+    @GetMapping("/verify-student-id/{studentId}")
+    public Map<String, Object> verifyStudentId(@PathVariable String studentId) {
+        return authService.verifyIssuedStudentId(studentId);
+    }
+
     @PostMapping("/login")
     public Map<String, Object> login(@RequestBody Map<String, String> body) {
         return authService.login(body.getOrDefault("emailOrId", ""), body.getOrDefault("password", ""));

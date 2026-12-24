@@ -49,11 +49,11 @@ export default function ProcessedHistory() {
           <tbody>
             {processed.map(({ req, step }) => (
               <tr key={req.id}>
-                <td className="fw-bold text-primary">{req.referenceNo}</td>
-                <td><div className="fw-semibold">{req.studentName}</div><small className="text-muted">{req.studentId}</small></td>
-                <td>{req.reason}</td>
-                <td><StatusBadge status={step.status} /></td>
-                <td className="small text-muted">{step.comment}</td>
+                <td className="fw-bold text-primary text-nowrap">{req.referenceNo}</td>
+                <td style={{ minWidth: 170 }}><div className="fw-semibold">{req.studentName}</div><small className="text-muted text-nowrap">{req.studentId}</small></td>
+                <td style={{ minWidth: 140 }}>{req.reason}</td>
+                <td className="text-nowrap"><StatusBadge status={step.status} /></td>
+                <td className="small text-muted" style={{ minWidth: 180 }}>{step.comment}</td>
                 <td className="small text-nowrap">{step.reviewedAt}</td>
               </tr>
             ))}

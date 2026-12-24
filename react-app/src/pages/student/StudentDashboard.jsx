@@ -99,16 +99,20 @@ export default function StudentDashboard() {
               <h6 className="fw-bold mb-0">Recent Notifications</h6>
               <Link to="/student/notifications" className="small fw-semibold">View All</Link>
             </div>
-            <div className="p-3 d-flex flex-column gap-3">
-              {notifs.slice(0, 4).map((n) => (
-                <div key={n.id} className="border-bottom pb-2">
-                  <div className="d-flex justify-content-between align-items-center mb-1">
-                    <strong className="small">{n.title}</strong>
-                    <StatusBadge status={n.type} />
+            <div className="p-3 d-flex flex-column gap-3 data-card-scroll">
+              {notifs.length === 0 ? (
+                <div className="text-center py-3 text-muted small">No notifications yet.</div>
+              ) : (
+                notifs.map((n) => (
+                  <div key={n.id} className="border-bottom pb-2">
+                    <div className="d-flex justify-content-between align-items-center gap-2 mb-1">
+                      <strong className="small">{n.title}</strong>
+                      <StatusBadge status={n.type} />
+                    </div>
+                    <div className="small text-muted">{n.message}</div>
                   </div>
-                  <div className="small text-muted">{n.message}</div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
         </Col>

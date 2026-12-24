@@ -96,6 +96,8 @@ public class OfficerController {
     public DepartmentOfficer update(@PathVariable Long id, @RequestBody DepartmentOfficer updates) {
         DepartmentOfficer existing = officerRepo.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Officer not found"));
+        String oldStaffId = existing.getStaffId();
+        String oldEmail = existing.getEmail();
         String nextStaffId = ValidationHelper.normalizeAndValidateDbuId(updates.getStaffId(), "Staff ID");
         String nextEmail = ValidationHelper.validateEmail(updates.getEmail());
         String nextName = ValidationHelper.validatePersonName(updates.getFullName(), "Full Name", true);
@@ -121,7 +123,11 @@ public class OfficerController {
         resolveAcademicAssignment(existing);
         DepartmentOfficer saved = officerRepo.save(existing);
 
-        userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCase(saved.getEmail(), saved.getStaffId()).ifPresent(acc -> {
+        userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCase(oldEmail, oldStaffId)
+                .or(() -> userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCase(saved.getEmail(), saved.getStaffId()))
+                .ifPresent(acc -> {
+            acc.setIdentifier(saved.getStaffId());
+            acc.setEmail(saved.getEmail());
             acc.setFullName(saved.getFullName());
             acc.setDepartmentId(saved.getDepartmentId());
             acc.setDepartmentName(saved.getDepartmentName());

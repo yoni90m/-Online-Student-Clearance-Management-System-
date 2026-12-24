@@ -92,11 +92,11 @@ export default function StudentRequests() {
                     />
                   )}
                 </td>
-                <td className="fw-bold text-primary">{req.referenceNo}</td>
-                <td><div className="fw-semibold">{req.studentName}</div><small className="text-muted">{req.studentId}</small></td>
-                <td>{req.program}</td>
-                <td>{req.reason}</td>
-                <td><StatusBadge status={step.status} /></td>
+                <td className="fw-bold text-primary text-nowrap">{req.referenceNo}</td>
+                <td style={{ minWidth: 170 }}><div className="fw-semibold">{req.studentName}</div><small className="text-muted text-nowrap">{req.studentId}</small></td>
+                <td style={{ minWidth: 160 }}>{req.program}</td>
+                <td style={{ minWidth: 140 }}>{req.reason}</td>
+                <td className="text-nowrap"><StatusBadge status={step.status} /></td>
                 <td className="text-end text-nowrap">
                   <Button size="sm" variant="outline-navy" className="me-1" onClick={() => setStudentModal({ req, stu: students.find((s) => s.studentId === req.studentId) })}>Info</Button>
                   <Link to={`/department/approve?requestId=${req.id}`} className="btn btn-sm btn-navy">Process</Link>

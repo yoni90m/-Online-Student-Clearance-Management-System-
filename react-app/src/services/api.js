@@ -98,12 +98,12 @@ export const INITIAL_DEMO_DATA = {
     { id: 205, staffId: 'DBU2502801', fullName: 'Dr. Kalkidan Tesfaye', email: 'officer.health@dbu.edu.et', collegeId: 8, collegeName: 'College of Medicine and Health Sciences', academicDepartmentId: 801, academicDepartmentName: 'Public Health', departmentId: 801, departmentName: 'Public Health', role: 'DEPARTMENT_OFFICER', status: 'Active', phone: '+251 11 681 5505' }
   ],
   students: [
-    { id: 1, studentId: 'DBU1501580', firstName: 'Selamawit', lastName: 'Tadesse', fullName: 'Selamawit Tadesse', sex: 'Female', email: 'selamawit.tadesse@student.dbu.edu.et', phone: '+251 91 234 5678', collegeId: 5, departmentId: 501, faculty: 'College of Computing', department: 'Software Engineering', program: 'B.Sc. Software Engineering', academicYear: 'Year 4 (Graduating)', classYear: 'Year 4', studyAcademicYear: '2025/2026', graduationClass: '2026', address: 'DBU Main University, Block 14 Room 208', emergencyContact: 'Tadesse Kebede (+251 91 112 3344)', accountStatus: 'Active', createdAt: '2022-10-05' },
-    { id: 2, studentId: 'DBU1501581', firstName: 'Abebe', lastName: 'Kebede', fullName: 'Abebe Kebede', sex: 'Male', email: 'abebe.kebede@student.dbu.edu.et', phone: '+251 92 442 1934', collegeId: 4, departmentId: 402, faculty: 'College of Business and Economics', department: 'Accounting and Finance', program: 'B.A. Accounting & Finance', academicYear: 'Year 4 (Graduating)', classYear: 'Year 4', studyAcademicYear: '2025/2026', graduationClass: '2026', address: 'Debre Berhan, Kebele 04', emergencyContact: 'Almaz Kebede (+251 91 442 0011)', accountStatus: 'Active', createdAt: '2022-10-03' },
-    { id: 3, studentId: 'DBU1607550', firstName: 'Biniyam', lastName: 'Tesfaye', fullName: 'Biniyam Tesfaye', sex: 'Male', email: 'biniyam.tesfaye@student.dbu.edu.et', phone: '+251 93 731 5520', collegeId: 8, departmentId: 801, faculty: 'College of Medicine and Health Sciences', department: 'Public Health', program: 'B.Sc. Public Health', academicYear: 'Year 3', classYear: 'Year 3', studyAcademicYear: '2025/2026', graduationClass: '2027', address: 'DBU University Dormitory, Block 08', emergencyContact: 'Tesfaye Lemma (+251 91 731 1188)', accountStatus: 'Active', createdAt: '2023-10-10' },
-    { id: 4, studentId: 'DBU1506310', firstName: 'Bereket', lastName: 'Assefa', fullName: 'Bereket Assefa', sex: 'Male', email: 'bereket.assefa@student.dbu.edu.et', phone: '+251 91 619 3302', collegeId: 3, departmentId: 301, faculty: 'College of Engineering', department: 'Civil Engineering', program: 'B.Sc. Civil Engineering', academicYear: 'Year 5 (Graduating)', classYear: 'Year 5', studyAcademicYear: '2025/2026', graduationClass: '2026', address: 'DBU Main University, Block 03 Room 112', emergencyContact: 'Mulu Assefa (+251 91 619 7741)', accountStatus: 'Active', createdAt: '2021-10-07' },
-    { id: 5, studentId: 'DBU1508840', firstName: 'Rahel', lastName: 'Desta', fullName: 'Rahel Desta', sex: 'Female', email: 'rahel.desta@student.dbu.edu.et', phone: '+251 94 390 7122', collegeId: 2, departmentId: 202, faculty: 'College of Social Sciences and Humanities', department: 'Civics & Ethical Studies', program: 'B.A. Civics & Ethical Studies', academicYear: 'Year 4 (Graduating)', classYear: 'Year 4', studyAcademicYear: '2025/2026', graduationClass: '2026', address: 'Debre Berhan, Kebele 07', emergencyContact: 'Desta Bekele (+251 91 390 1122)', accountStatus: 'Active', createdAt: '2022-10-04' },
-    { id: 6, studentId: 'DBU1703110', firstName: 'Elias', lastName: 'Solomon', fullName: 'Elias Solomon', sex: 'Male', email: 'elias.solomon@student.dbu.edu.et', phone: '+251 91 504 6620', collegeId: 5, departmentId: 502, faculty: 'College of Computing', department: 'Computer Science', program: 'B.Sc. Computer Science', academicYear: 'Year 2', classYear: 'Year 2', studyAcademicYear: '2025/2026', graduationClass: '2028', address: 'DBU Dormitory Block 11', emergencyContact: 'Solomon Haile (+251 91 504 8899)', accountStatus: 'Active', createdAt: '2024-10-08' }
+    { id: 1, studentId: 'DBU1501580', firstName: 'Selamawit', lastName: 'Tadesse', fullName: 'Selamawit Tadesse', sex: 'Female', email: 'selamawit.tadesse@student.dbu.edu.et', phone: '+251 91 234 5678', collegeId: 5, departmentId: 501, faculty: 'College of Computing', department: 'Software Engineering', program: 'B.Sc. Software Engineering', academicYear: 'Year 4 (Graduating)', classYear: 'Year 4', studyAcademicYear: '2025/2026', graduationClass: '2026', address: 'DBU Main University, Block 14 Room 208', emergencyContact: 'Tadesse Kebede (+251 91 112 3344)', accountStatus: 'Active', registered: true, createdAt: '2022-10-05' },
+    { id: 2, studentId: 'DBU1501581', firstName: 'Abebe', lastName: 'Kebede', fullName: 'Abebe Kebede', sex: 'Male', email: 'abebe.kebede@student.dbu.edu.et', phone: '+251 92 442 1934', collegeId: 4, departmentId: 402, faculty: 'College of Business and Economics', department: 'Accounting and Finance', program: 'B.A. Accounting & Finance', academicYear: 'Year 4 (Graduating)', classYear: 'Year 4', studyAcademicYear: '2025/2026', graduationClass: '2026', address: 'Debre Berhan, Kebele 04', emergencyContact: 'Almaz Kebede (+251 91 442 0011)', accountStatus: 'Active', registered: true, createdAt: '2022-10-03' },
+    { id: 3, studentId: 'DBU1607550', firstName: 'Biniyam', lastName: 'Tesfaye', fullName: 'Biniyam Tesfaye', sex: 'Male', email: 'biniyam.tesfaye@student.dbu.edu.et', phone: '+251 93 731 5520', collegeId: 8, departmentId: 801, faculty: 'College of Medicine and Health Sciences', department: 'Public Health', program: 'B.Sc. Public Health', academicYear: 'Year 3', classYear: 'Year 3', studyAcademicYear: '2025/2026', graduationClass: '2027', address: 'DBU University Dormitory, Block 08', emergencyContact: 'Tesfaye Lemma (+251 91 731 1188)', accountStatus: 'Active', registered: false, createdAt: '2023-10-10' },
+    { id: 4, studentId: 'DBU1506310', firstName: 'Bereket', lastName: 'Assefa', fullName: 'Bereket Assefa', sex: 'Male', email: 'bereket.assefa@student.dbu.edu.et', phone: '+251 91 619 3302', collegeId: 3, departmentId: 301, faculty: 'College of Engineering', department: 'Civil Engineering', program: 'B.Sc. Civil Engineering', academicYear: 'Year 5 (Graduating)', classYear: 'Year 5', studyAcademicYear: '2025/2026', graduationClass: '2026', address: 'DBU Main University, Block 03 Room 112', emergencyContact: 'Mulu Assefa (+251 91 619 7741)', accountStatus: 'Active', registered: false, createdAt: '2021-10-07' },
+    { id: 5, studentId: 'DBU1508840', firstName: 'Rahel', lastName: 'Desta', fullName: 'Rahel Desta', sex: 'Female', email: 'rahel.desta@student.dbu.edu.et', phone: '+251 94 390 7122', collegeId: 2, departmentId: 202, faculty: 'College of Social Sciences and Humanities', department: 'Civics & Ethical Studies', program: 'B.A. Civics & Ethical Studies', academicYear: 'Year 4 (Graduating)', classYear: 'Year 4', studyAcademicYear: '2025/2026', graduationClass: '2026', address: 'Debre Berhan, Kebele 07', emergencyContact: 'Desta Bekele (+251 91 390 1122)', accountStatus: 'Active', registered: false, createdAt: '2022-10-04' },
+    { id: 6, studentId: 'DBU1703110', firstName: 'Elias', lastName: 'Solomon', fullName: 'Elias Solomon', sex: 'Male', email: 'elias.solomon@student.dbu.edu.et', phone: '+251 91 504 6620', collegeId: 5, departmentId: 502, faculty: 'College of Computing', department: 'Computer Science', program: 'B.Sc. Computer Science', academicYear: 'Year 2', classYear: 'Year 2', studyAcademicYear: '2025/2026', graduationClass: '2028', address: 'DBU Dormitory Block 11', emergencyContact: 'Solomon Haile (+251 91 504 8899)', accountStatus: 'Active', registered: false, createdAt: '2024-10-08' }
   ],
   lentMaterials: [
     { id: 7001, departmentId: 4, departmentName: 'Student Dormitory & Housing', studentId: 'DBU1501580', studentName: 'Selamawit Tadesse', itemCode: 'DRM-KEY-208', itemName: 'Block 14 Room 208 Locker Padlock & Spare Key', quantity: 1, lentDate: '2025-10-12', status: 'Unreturned', syncedToCentral: true, notes: 'Must be returned to Block 14 proctor desk.' },
@@ -228,7 +228,14 @@ export const DemoStore = {
       return JSON.parse(JSON.stringify(INITIAL_DEMO_DATA));
     }
     try {
-      return JSON.parse(raw);
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed.students)) {
+        parsed.students = parsed.students.map((s) => ({
+          ...s,
+          registered: s.registered !== undefined ? s.registered : Boolean(s.fullName && s.email)
+        }));
+      }
+      return parsed;
     } catch {
       localStorage.setItem(API_CONFIG.STORAGE_KEY, JSON.stringify(INITIAL_DEMO_DATA));
       return JSON.parse(JSON.stringify(INITIAL_DEMO_DATA));
@@ -389,6 +396,34 @@ export const ApiService = {
     return all;
   },
 
+  async getNextAdminStudentId(year = '2019') {
+    if (!API_CONFIG.USE_LOCAL_DEMO_DATA) {
+      const res = await this.request(`/students/next-id?year=${encodeURIComponent(year)}`);
+      return res.studentId;
+    }
+    const db = DemoStore.getData();
+    const digits = String(year || '2019').replace(/\D/g, '');
+    const yy = digits.length >= 2 ? digits.slice(-2) : '19';
+    const prefix = `DBU${yy}`;
+    let nextSeq = 1;
+    db.students.forEach((s) => {
+      const sid = String(s.studentId || '').trim().toUpperCase();
+      if (sid.startsWith(prefix)) {
+        const tail = sid.slice(prefix.length).replace(/\D/g, '');
+        if (tail) {
+          const val = parseInt(tail, 10);
+          if (!Number.isNaN(val) && val >= nextSeq) nextSeq = val + 1;
+        }
+      }
+    });
+    const existingSet = new Set(db.students.map((s) => String(s.studentId || '').trim().toUpperCase()));
+    let candidate = '';
+    do {
+      candidate = `${prefix}${String(nextSeq++).padStart(4, '0')}`;
+    } while (existingSet.has(candidate));
+    return candidate;
+  },
+
   async createStudent(student) {
     if (!API_CONFIG.USE_LOCAL_DEMO_DATA) return this.request('/students', { method: 'POST', body: JSON.stringify(student) });
     const db = DemoStore.getData();
@@ -407,33 +442,43 @@ export const ApiService = {
       const err = validatePersonName(lastName, 'Last Name');
       if (err) throw new Error(err);
     }
-    const nameErr = validatePersonName(fullName, 'Full Name');
-    if (nameErr) throw new Error(nameErr);
+    if (fullName) {
+      const nameErr = validatePersonName(fullName, 'Full Name');
+      if (nameErr) throw new Error(nameErr);
+    }
 
-    const emailErr = validateEmail(student.email);
-    if (emailErr) throw new Error(emailErr);
-    const phoneErr = validatePhone(student.phone);
-    if (phoneErr) throw new Error(phoneErr);
-    if (student.program) {
+    const emailTrim = (student.email || '').trim();
+    if (emailTrim) {
+      const emailErr = validateEmail(emailTrim);
+      if (emailErr) throw new Error(emailErr);
+    }
+    const phoneTrim = (student.phone || '').trim();
+    if (phoneTrim) {
+      const phoneErr = validatePhone(phoneTrim);
+      if (phoneErr) throw new Error(phoneErr);
+    }
+    if (student.program && student.program.trim()) {
       const progErr = validateLettersOnlyText(student.program, 'Program', 2, 150);
       if (progErr) throw new Error(progErr);
     }
 
     const sid = finalStudentId.toLowerCase();
-    const mail = (student.email || '').trim().toLowerCase();
-    const uname = (student.username || (mail ? mail.split('@')[0] : sid)).trim().toLowerCase();
-    const unameErr = validateUsername(uname);
-    if (unameErr) throw new Error(unameErr);
+    const mail = emailTrim.toLowerCase();
+    const unameRaw = (student.username || '').trim().toLowerCase();
+    if (unameRaw) {
+      const unameErr = validateUsername(unameRaw);
+      if (unameErr) throw new Error(unameErr);
+    }
 
     if (db.students.some((s) => s.studentId.toLowerCase() === sid)
       || (db.officers || []).some((o) => String(o.staffId || '').toLowerCase() === sid)) {
       throw new Error(`Student ID ${finalStudentId} is already registered. Each student must have a unique DBU ID.`);
     }
-    if (mail && db.students.some((s) => s.email.toLowerCase() === mail)) {
-      throw new Error(`Email ${student.email} is already registered.`);
+    if (mail && db.students.some((s) => (s.email || '').toLowerCase() === mail)) {
+      throw new Error(`Email ${emailTrim} is already registered.`);
     }
-    if (db.students.some((s) => String(s.username || '').toLowerCase() === uname)) {
-      throw new Error(`Username ${uname} is already taken.`);
+    if (unameRaw && db.students.some((s) => String(s.username || '').toLowerCase() === unameRaw)) {
+      throw new Error(`Username ${unameRaw} is already taken.`);
     }
     const nowStr = nowTimestamp();
     const record = {
@@ -441,18 +486,140 @@ export const ApiService = {
       firstName,
       lastName,
       fullName,
-      email: student.email.trim(),
-      phone: student.phone.trim(),
+      email: emailTrim,
+      phone: phoneTrim,
       studentId: finalStudentId,
-      username: uname,
+      username: unameRaw || '',
       id: Date.now(),
       accountStatus: student.accountStatus || 'Active',
+      registered: Boolean(student.registered),
       createdAt: student.createdAt || nowStr
     };
     db.students.unshift(record);
-    db.activities.unshift({ id: Date.now(), actor: 'DBU Registrar System', action: `Registered student ${record.fullName} (${record.studentId})`, status: 'Approved', time: nowStr });
+    db.activities.unshift({ id: Date.now(), actor: 'DBU Registrar / Admin', action: `Issued Student ID ${record.fullName ? `${record.fullName} (${record.studentId})` : record.studentId}`, status: 'Approved', time: nowStr });
     DemoStore.saveData(db);
     return record;
+  },
+
+  async verifyIssuedStudentId(studentId) {
+    const finalStudentId = normalizeDbuId(studentId);
+    const idErr = validateDbuId(finalStudentId, 'Student ID');
+    if (idErr) throw new Error(idErr);
+    if (!API_CONFIG.USE_LOCAL_DEMO_DATA) {
+      return this.request(`/auth/verify-student-id/${encodeURIComponent(finalStudentId)}`);
+    }
+    const db = DemoStore.getData();
+    const issued = db.students.find((s) => String(s.studentId || '').toUpperCase() === finalStudentId);
+    if (!issued) {
+      return {
+        eligible: false,
+        status: 'NOT_ISSUED',
+        studentId: finalStudentId,
+        message: `Student ID ${finalStudentId} has not been issued by the DBU Administrator. Contact Admin to issue your ID first.`
+      };
+    }
+    if (String(issued.accountStatus || '').toLowerCase() === 'suspended') {
+      return {
+        eligible: false,
+        status: 'SUSPENDED',
+        studentId: finalStudentId,
+        message: `Student ID ${finalStudentId} is currently suspended. Contact the Registrar.`
+      };
+    }
+    if (issued.registered) {
+      return {
+        eligible: false,
+        status: 'ALREADY_REGISTERED',
+        studentId: finalStudentId,
+        message: `Student ID ${finalStudentId} is already registered. Please sign in instead.`
+      };
+    }
+    const hasIssuedName = Boolean((issued.firstName && issued.firstName.trim()) || (issued.fullName && issued.fullName.trim()));
+    return {
+      eligible: true,
+      status: 'ELIGIBLE',
+      studentId: issued.studentId,
+      message: hasIssuedName
+        ? 'Verified Admin-issued DBU Student ID. Enter your matching legal name and complete registration.'
+        : 'Verified Admin-issued DBU Student ID. Fill in your First Name, Last Name, and details below to register.'
+    };
+  },
+
+  async registerStudent(payload) {
+    if (!API_CONFIG.USE_LOCAL_DEMO_DATA) {
+      return this.request('/auth/register', { method: 'POST', body: JSON.stringify(payload) });
+    }
+    const finalStudentId = normalizeDbuId(payload.studentId);
+    const idErr = validateDbuId(finalStudentId, 'Student ID');
+    if (idErr) throw new Error(idErr);
+
+    const db = DemoStore.getData();
+    const idx = db.students.findIndex((s) => String(s.studentId || '').toUpperCase() === finalStudentId);
+    if (idx === -1) {
+      throw new Error(`Student ID ${finalStudentId} has not been issued by the DBU Administrator. Please contact Admin to issue your Student ID first.`);
+    }
+    const issued = db.students[idx];
+    if (String(issued.accountStatus || '').toLowerCase() === 'suspended') {
+      throw new Error(`Student ID ${finalStudentId} is currently suspended. Contact the Registrar.`);
+    }
+    if (issued.registered) {
+      throw new Error(`Student ID ${finalStudentId} is already registered. Please sign in instead.`);
+    }
+
+    const firstName = String(payload.firstName || '').trim();
+    const lastName = String(payload.lastName || '').trim();
+    const fullName = String(payload.fullName || `${firstName} ${lastName}`).trim();
+    const firstErr = validatePersonName(firstName, 'First Name');
+    if (firstErr) throw new Error(firstErr);
+    const lastErr = validatePersonName(lastName, 'Last Name');
+    if (lastErr) throw new Error(lastErr);
+
+    const issuedFirst = String(issued.firstName || '').trim();
+    const issuedLast = String(issued.lastName || '').trim();
+    const issuedFull = String(issued.fullName || '').trim();
+    const nameMatches = issuedFirst && issuedLast
+      ? issuedFirst.toLowerCase() === firstName.toLowerCase() && issuedLast.toLowerCase() === lastName.toLowerCase()
+      : !issuedFull || issuedFull.toLowerCase() === fullName.toLowerCase();
+    if (!nameMatches) {
+      throw new Error(`Entered name does not match the official DBU student record issued for ID ${finalStudentId}.`);
+    }
+
+    const emailErr = validateEmail(payload.email);
+    if (emailErr) throw new Error(emailErr);
+    const phoneErr = validatePhone(payload.phone);
+    if (phoneErr) throw new Error(phoneErr);
+    const progErr = validateLettersOnlyText(payload.program, 'Program', 2, 150);
+    if (progErr) throw new Error(progErr);
+    const mail = payload.email.trim().toLowerCase();
+    const uname = String(payload.username || mail.split('@')[0] || finalStudentId).trim().toLowerCase();
+    const unameErr = validateUsername(uname);
+    if (unameErr) throw new Error(unameErr);
+
+    if (db.students.some((s, i) => i !== idx && String(s.email || '').trim().toLowerCase() === mail)) {
+      throw new Error(`Email ${payload.email} is already registered.`);
+    }
+    if (db.students.some((s, i) => i !== idx && String(s.username || '').trim().toLowerCase() === uname)) {
+      throw new Error(`Username ${uname} is already taken.`);
+    }
+
+    const nowStr = nowTimestamp();
+    const updated = {
+      ...issued,
+      ...payload,
+      studentId: finalStudentId,
+      firstName,
+      lastName,
+      fullName,
+      email: payload.email.trim(),
+      phone: payload.phone.trim(),
+      username: uname,
+      registered: true,
+      updatedAt: nowStr
+    };
+    db.students[idx] = updated;
+    db.activities.unshift({ id: Date.now(), actor: `${updated.fullName} (Student)`, action: `Completed self-registration using Admin-issued ID ${updated.studentId}`, status: 'Approved', time: nowStr });
+    DemoStore.saveData(db);
+    return updated;
   },
 
   async updateStudent(id, updates) {
@@ -631,6 +798,22 @@ export const ApiService = {
     const db = DemoStore.getData();
     const query = String(studentIdOrRef || '').trim().toLowerCase().replace(/\//g, '-');
     return db.clearanceRequests.find((c) => c.studentId.toLowerCase() === query || c.referenceNo.toLowerCase() === query) || null;
+  },
+
+  async getClearanceCertificate(requestId) {
+    if (!API_CONFIG.USE_LOCAL_DEMO_DATA) return this.request(`/clearances/${requestId}/certificate`);
+    const db = DemoStore.getData();
+    const record = db.clearanceRequests.find((c) => String(c.id) === String(requestId));
+    if (!record) throw new Error('Clearance request not found.');
+    const reviews = Array.isArray(record.departmentReviews) ? record.departmentReviews : [];
+    const allApproved =
+      record.overallStatus === 'Fully Cleared' &&
+      reviews.length > 0 &&
+      reviews.every((r) => r.status === 'Approved');
+    if (!allApproved) {
+      throw new Error('Certificate cannot be downloaded until all required departments have approved your clearance.');
+    }
+    return record;
   },
 
   async verifyCertificate(certificateNo) {
@@ -952,7 +1135,7 @@ export const ApiService = {
     let updatedActor = null;
 
     const sIdx = db.students.findIndex(
-      (s) => s.studentId.toLowerCase() === key || s.email.toLowerCase() === key || (s.username || '').toLowerCase() === key
+      (s) => s.studentId.toLowerCase() === key || (s.email || '').toLowerCase() === key || (s.username || '').toLowerCase() === key
     );
     if (sIdx !== -1) {
       db.students[sIdx] = { ...db.students[sIdx], password: newPassword };

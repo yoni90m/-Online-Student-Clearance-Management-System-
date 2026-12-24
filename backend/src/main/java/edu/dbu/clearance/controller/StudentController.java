@@ -10,13 +10,15 @@ import edu.dbu.clearance.service.ValidationHelper;
 import io.jsonwebtoken.Claims;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/v1/students")
@@ -25,27 +27,63 @@ public class StudentController {
     private final StudentRepository studentRepo;
     private final UserAccountRepository userRepo;
     private final ActivityLogRepository activityRepo;
-    private final PasswordEncoder passwordEncoder;
 
-    public StudentController(StudentRepository studentRepo, UserAccountRepository userRepo, ActivityLogRepository activityRepo, PasswordEncoder passwordEncoder) {
+    public StudentController(StudentRepository studentRepo, UserAccountRepository userRepo, ActivityLogRepository activityRepo) {
         this.studentRepo = studentRepo;
         this.userRepo = userRepo;
         this.activityRepo = activityRepo;
-        this.passwordEncoder = passwordEncoder;
     }
 
     @GetMapping
     public List<Student> getAll(Authentication auth) {
-        if (auth != null && auth.getAuthorities().stream().anyMatch(a -> "ROLE_DEPARTMENT_OFFICER".equals(a.getAuthority()))) {
+        Set<String> registeredIds = userRepo.findAll().stream()
+                .map(u -> u.getIdentifier() == null ? "" : u.getIdentifier().trim().toUpperCase())
+                .collect(Collectors.toSet());
+
+        List<Student> list = studentRepo.findAll();
+        boolean isStudent = auth != null && auth.getAuthorities().stream().anyMatch(a -> "ROLE_STUDENT".equals(a.getAuthority()));
+        if (isStudent) {
+            String myId = auth.getDetails() instanceof Claims c ? String.valueOf(c.get("identifier")) : "";
+            list = list.stream()
+                    .filter(s -> s.getStudentId() != null && s.getStudentId().equalsIgnoreCase(myId))
+                    .toList();
+        } else if (auth != null && auth.getAuthorities().stream().anyMatch(a -> "ROLE_DEPARTMENT_OFFICER".equals(a.getAuthority()))) {
             UserAccount officer = userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCaseOrUsernameIgnoreCase(auth.getName(), auth.getName(), auth.getName()).orElse(null);
             if (officer != null && officer.getAcademicDepartmentId() != null) {
                 Long acadId = officer.getAcademicDepartmentId();
-                return studentRepo.findAll().stream()
+                list = list.stream()
                         .filter(s -> acadId.equals(s.getDepartmentId()))
                         .toList();
             }
         }
-        return studentRepo.findAll();
+        list.forEach(s -> s.setRegistered(registeredIds.contains(s.getStudentId() == null ? "" : s.getStudentId().trim().toUpperCase())));
+        return list;
+    }
+
+    @GetMapping("/next-id")
+    public synchronized Map<String, String> generateAdminStudentId(@RequestParam(defaultValue = "2019") String year) {
+        String rawYear = year == null ? "" : year.replaceAll("\\D", "");
+        String yy = rawYear.length() >= 2 ? rawYear.substring(rawYear.length() - 2) : "19";
+        String prefix = "DBU" + yy;
+        int nextSeq = 1;
+        for (Student existing : studentRepo.findAll()) {
+            String sid = existing.getStudentId() == null ? "" : existing.getStudentId().trim().toUpperCase();
+            if (sid.startsWith(prefix)) {
+                String tail = sid.substring(prefix.length()).replaceAll("\\D", "");
+                if (!tail.isEmpty()) {
+                    try {
+                        int val = Integer.parseInt(tail);
+                        if (val >= nextSeq) nextSeq = val + 1;
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+        }
+        String candidate;
+        do {
+            candidate = String.format("%s%04d", prefix, nextSeq++);
+        } while (studentRepo.findByStudentIdIgnoreCase(candidate).isPresent()
+                || userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCaseOrUsernameIgnoreCase(candidate, candidate, candidate).isPresent());
+        return Map.of("studentId", candidate, "year", year);
     }
 
     @PostMapping
@@ -60,46 +98,56 @@ public class StudentController {
 
         if (s.getFirstName() != null && !s.getFirstName().isBlank()) {
             s.setFirstName(ValidationHelper.validatePersonName(s.getFirstName(), "First Name", false));
+        } else {
+            s.setFirstName(null);
         }
         if (s.getLastName() != null && !s.getLastName().isBlank()) {
             s.setLastName(ValidationHelper.validatePersonName(s.getLastName(), "Last Name", false));
+        } else {
+            s.setLastName(null);
         }
         String computedFull = (s.getFullName() == null || s.getFullName().isBlank())
                 ? ((s.getFirstName() != null ? s.getFirstName() : "") + " " + (s.getLastName() != null ? s.getLastName() : "")).trim()
                 : s.getFullName();
-        s.setFullName(ValidationHelper.validatePersonName(computedFull, "Full Name", false));
-        s.setEmail(ValidationHelper.validateEmail(s.getEmail()));
-        if (studentRepo.findByEmailIgnoreCase(s.getEmail()).isPresent() || userRepo.findByEmailIgnoreCase(s.getEmail()).isPresent()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered.");
+        if (!computedFull.isBlank()) {
+            s.setFullName(ValidationHelper.validatePersonName(computedFull, "Full Name", false));
+        } else {
+            s.setFullName(null);
         }
-        s.setPhone(ValidationHelper.validatePhone(s.getPhone()));
+
+        if (s.getEmail() != null && !s.getEmail().isBlank()) {
+            s.setEmail(ValidationHelper.validateEmail(s.getEmail()));
+            if (studentRepo.findByEmailIgnoreCase(s.getEmail()).isPresent() || userRepo.findByEmailIgnoreCase(s.getEmail()).isPresent()) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered.");
+            }
+        } else {
+            s.setEmail(null);
+        }
+
+        if (s.getPhone() != null && !s.getPhone().isBlank()) {
+            s.setPhone(ValidationHelper.validatePhone(s.getPhone()));
+        } else {
+            s.setPhone(null);
+        }
+
         if (s.getProgram() != null && !s.getProgram().isBlank()) {
             s.setProgram(ValidationHelper.validateLettersOnlyText(s.getProgram(), "Program", 2, 150));
+        } else {
+            s.setProgram(null);
         }
+
         if (s.getCreatedAt() == null || s.getCreatedAt().isBlank()) {
             s.setCreatedAt(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
         }
         Student saved = studentRepo.save(s);
-
-        if (userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCase(saved.getEmail(), saved.getStudentId()).isEmpty()) {
-            UserAccount acc = new UserAccount();
-            acc.setIdentifier(saved.getStudentId());
-            acc.setUsername(saved.getStudentId().toLowerCase());
-            acc.setEmail(saved.getEmail());
-            acc.setFullName(saved.getFullName());
-            acc.setPasswordHash(passwordEncoder.encode("Student@2026"));
-            acc.setRole("STUDENT");
-            acc.setCollegeId(saved.getCollegeId());
-            acc.setCollegeName(saved.getFaculty());
-            acc.setAcademicDepartmentId(saved.getDepartmentId());
-            acc.setAcademicDepartmentName(saved.getDepartment());
-            acc.setDepartmentName(saved.getFaculty());
-            userRepo.save(acc);
-        }
+        saved.setRegistered(userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCaseOrUsernameIgnoreCase(saved.getStudentId(), saved.getStudentId(), saved.getStudentId()).isPresent());
 
         ActivityLog log = new ActivityLog();
         log.setActor("Registrar / Admin");
-        log.setAction("Registered student " + saved.getFullName() + " (" + saved.getStudentId() + ")");
+        String label = saved.getFullName() != null && !saved.getFullName().isBlank()
+                ? saved.getFullName() + " (" + saved.getStudentId() + ")"
+                : saved.getStudentId();
+        log.setAction("Issued Student ID " + label);
         log.setStatus("Approved");
         log.setTime(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
         activityRepo.save(log);
@@ -125,6 +173,8 @@ public class StudentController {
             if (updates.getEmergencyContact() != null) existing.setEmergencyContact(updates.getEmergencyContact().trim());
             return studentRepo.save(existing);
         }
+        String oldStudentId = existing.getStudentId();
+        String oldEmail = existing.getEmail();
         if (updates.getStudentId() != null && !updates.getStudentId().isBlank()) {
             String nextSid = ValidationHelper.normalizeAndValidateDbuId(updates.getStudentId(), "Student ID");
             if (!nextSid.equalsIgnoreCase(existing.getStudentId())
@@ -168,12 +218,40 @@ public class StudentController {
         if (updates.getAddress() != null) existing.setAddress(updates.getAddress());
         if (updates.getEmergencyContact() != null) existing.setEmergencyContact(updates.getEmergencyContact());
         if (updates.getAccountStatus() != null) existing.setAccountStatus(updates.getAccountStatus());
-        return studentRepo.save(existing);
+        Student saved = studentRepo.save(existing);
+
+        userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCase(oldEmail != null ? oldEmail : "", oldStudentId)
+                .or(() -> userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCaseOrUsernameIgnoreCase(saved.getStudentId(), saved.getStudentId(), saved.getStudentId()))
+                .ifPresent(acc -> {
+                    acc.setIdentifier(saved.getStudentId());
+                    if (saved.getEmail() != null && !saved.getEmail().isBlank()) acc.setEmail(saved.getEmail());
+                    if (saved.getFullName() != null && !saved.getFullName().isBlank()) acc.setFullName(saved.getFullName());
+                    acc.setCollegeId(saved.getCollegeId());
+                    acc.setCollegeName(saved.getFaculty());
+                    acc.setAcademicDepartmentId(saved.getDepartmentId());
+                    acc.setAcademicDepartmentName(saved.getDepartment());
+                    acc.setDepartmentName(saved.getFaculty());
+                    if (saved.getAccountStatus() != null && !saved.getAccountStatus().isBlank()) {
+                        acc.setStatus(saved.getAccountStatus());
+                    }
+                    userRepo.save(acc);
+                });
+        saved.setRegistered(userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCaseOrUsernameIgnoreCase(saved.getStudentId(), saved.getStudentId(), saved.getStudentId()).isPresent());
+        return saved;
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
+        Student s = studentRepo.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Student not found"));
+        if (s.getEmail() != null && !s.getEmail().isBlank()) {
+            userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCase(s.getEmail(), s.getStudentId())
+                    .ifPresent(userRepo::delete);
+        } else {
+            userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCaseOrUsernameIgnoreCase(s.getStudentId(), s.getStudentId(), s.getStudentId())
+                    .ifPresent(userRepo::delete);
+        }
         studentRepo.deleteById(id);
     }
 }

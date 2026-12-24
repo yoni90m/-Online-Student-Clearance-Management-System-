@@ -18,13 +18,13 @@ public class Student {
     @Column(name = "last_name", length = 80)
     private String lastName;
 
-    @Column(name = "full_name", nullable = false, length = 160)
+    @Column(name = "full_name", length = 160)
     private String fullName;
 
     @Column(length = 16)
     private String sex;
 
-    @Column(nullable = false, unique = true, length = 150)
+    @Column(unique = true, length = 150)
     private String email;
 
     @Column(length = 50)
@@ -69,6 +69,9 @@ public class Student {
     @Column(name = "created_at", length = 30)
     private String createdAt;
 
+    @Transient
+    private boolean registered;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getStudentId() { return studentId; }
@@ -111,4 +114,6 @@ public class Student {
     public void setAccountStatus(String accountStatus) { this.accountStatus = accountStatus; }
     public String getCreatedAt() { return createdAt; }
     public void setCreatedAt(String createdAt) { this.createdAt = createdAt; }
+    public boolean isRegistered() { return registered; }
+    public void setRegistered(boolean registered) { this.registered = registered; }
 }

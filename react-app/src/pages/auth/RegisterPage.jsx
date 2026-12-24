@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Button, Col, Container, Form, ProgressBar, Row } from 'react-bootstrap';
+import { Alert, Button, Col, Container, Form, InputGroup, ProgressBar, Row } from 'react-bootstrap';
 import { Link, useNavigate } from 'react-router-dom';
 import { API_CONFIG, ApiService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -41,6 +41,8 @@ export default function RegisterPage() {
   const [colleges, setColleges] = useState([]);
   const [deptOptions, setDeptOptions] = useState([]);
   const [errors, setErrors] = useState({});
+  const [idCheck, setIdCheck] = useState(null);
+  const [checkingId, setCheckingId] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -113,6 +115,7 @@ export default function RegisterPage() {
     const nextForm = { ...form, [field]: value };
     setForm(nextForm);
     setSubmitError('');
+    if (field === 'studentId') setIdCheck(null);
     const shouldValidateLive = Boolean(errors[field])
       || (['firstName', 'lastName', 'program'].includes(field) && /[0-9]/.test(String(value)));
     if (shouldValidateLive) {
@@ -121,7 +124,37 @@ export default function RegisterPage() {
     }
   };
 
+  const verifyStudentIdWithSystem = async (rawId = form.studentId) => {
+    const idErr = validateDbuId(rawId, 'Student ID');
+    if (idErr) {
+      setIdCheck(null);
+      setErrors((prev) => ({ ...prev, studentId: idErr }));
+      return false;
+    }
+    setCheckingId(true);
+    try {
+      const res = await ApiService.verifyIssuedStudentId(rawId);
+      setIdCheck(res);
+      if (!res.eligible) {
+        setErrors((prev) => ({ ...prev, studentId: res.message }));
+        return false;
+      }
+      setErrors((prev) => ({ ...prev, studentId: null }));
+      return true;
+    } catch (err) {
+      setIdCheck(null);
+      setErrors((prev) => ({ ...prev, studentId: err.message || 'Unable to verify Student ID.' }));
+      return false;
+    } finally {
+      setCheckingId(false);
+    }
+  };
+
   const handleFieldBlur = (field) => {
+    if (field === 'studentId') {
+      verifyStudentIdWithSystem(form.studentId);
+      return;
+    }
     const err = validateSingleField(field, form[field], form);
     setErrors((prev) => ({ ...prev, [field]: err }));
   };
@@ -181,14 +214,17 @@ export default function RegisterPage() {
 
     setSubmitting(true);
     try {
-      let registeredId = payload.studentId;
+      const idOk = await verifyStudentIdWithSystem(payload.studentId);
+      if (!idOk) {
+        setSubmitError('Only Admin-issued DBU Student IDs that have not been registered yet can register.');
+        setSubmitting(false);
+        return;
+      }
+      const created = await ApiService.registerStudent(payload);
+      const registeredId = created?.studentId || payload.studentId;
       if (!API_CONFIG.USE_LOCAL_DEMO_DATA) {
-        const created = await ApiService.request('/auth/register', { method: 'POST', body: JSON.stringify(payload) });
-        registeredId = created?.studentId || registeredId;
         await login({ emailOrId: registeredId, password: form.password });
       } else {
-        const created = await ApiService.createStudent(payload);
-        registeredId = created.studentId;
         setSession({
           id: created.id,
           role: 'STUDENT',
@@ -252,7 +288,7 @@ export default function RegisterPage() {
             <Col lg={8}>
               <div className="dbu-register-card">
                 <h4 className="fw-bold text-navy mb-1">Create Student Account</h4>
-                <p className="small text-muted mb-3">All Student Class attributes for Debre Berhan University clearance</p>
+                <p className="small text-muted mb-2">Enter the DBU Student ID issued to you by the Administrator along with your matching legal name.</p>
                 {submitError && (
                   <Alert variant="danger" className="py-2 px-3 small mb-3">
                     <i className="fas fa-circle-exclamation me-2" />{submitError}
@@ -280,17 +316,32 @@ export default function RegisterPage() {
                       <Form.Control.Feedback type="invalid">{errors.sex}</Form.Control.Feedback>
                     </Col>
                     <Col md={4}>
-                      <Form.Label>Student ID <span className="badge bg-primary-subtle text-primary ms-1">Enter DBU ID</span></Form.Label>
-                      <Form.Control
-                        required
-                        isInvalid={Boolean(errors.studentId)}
-                        placeholder="DBU1501580"
-                        value={form.studentId}
-                        onChange={(e) => handleFieldChange('studentId', e.target.value.toUpperCase())}
-                        onBlur={() => handleFieldBlur('studentId')}
-                        className="fw-bold text-navy"
-                      />
-                      <Form.Control.Feedback type="invalid">{errors.studentId}</Form.Control.Feedback>
+                      <Form.Label>Student ID <span className="badge bg-primary-subtle text-primary ms-1">Admin-Issued ID</span></Form.Label>
+                      <InputGroup hasValidation>
+                        <Form.Control
+                          required
+                          isInvalid={Boolean(errors.studentId)}
+                          isValid={Boolean(idCheck?.eligible && !errors.studentId)}
+                          placeholder="DBU1607550"
+                          value={form.studentId}
+                          onChange={(e) => handleFieldChange('studentId', e.target.value.toUpperCase())}
+                          onBlur={() => handleFieldBlur('studentId')}
+                          className="fw-bold text-navy"
+                        />
+                        <Button
+                          type="button"
+                          variant="outline-primary"
+                          size="sm"
+                          disabled={checkingId}
+                          onClick={() => verifyStudentIdWithSystem(form.studentId)}
+                        >
+                          {checkingId ? 'Checking...' : 'Verify ID'}
+                        </Button>
+                        <Form.Control.Feedback type="invalid">{errors.studentId}</Form.Control.Feedback>
+                      </InputGroup>
+                      {idCheck?.eligible && !errors.studentId && (
+                        <small className="text-success d-block mt-1"><i className="fas fa-circle-check me-1" />{idCheck.message}</small>
+                      )}
                     </Col>
                     <Col md={4}>
                       <Form.Label>Username</Form.Label>

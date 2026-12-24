@@ -75,23 +75,29 @@ export default function AdminDashboard() {
         <Col lg={8}>
           <div className="data-card h-100">
             <div className="data-card-header">
-              <h6 className="fw-bold mb-0">Recent Clearance Activities</h6>
+              <h6 className="fw-bold mb-0">Recent Clearance Activities ({filteredActivities.length})</h6>
             </div>
-            <Table responsive hover className="mb-0 align-middle">
-              <thead className="table-light">
-                <tr><th>Actor</th><th>Activity</th><th>Status</th><th>Timestamp</th></tr>
-              </thead>
-              <tbody>
-                {filteredActivities.slice(0, 8).map((a) => (
-                  <tr key={a.id}>
-                    <td className="fw-semibold">{a.actor}</td>
-                    <td>{a.action}</td>
-                    <td><StatusBadge status={a.status} /></td>
-                    <td className="small text-muted text-nowrap">{a.time}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
+            <div className="data-card-scroll">
+              <Table responsive hover className="mb-0 align-middle">
+                <thead className="table-light">
+                  <tr><th>Actor</th><th>Activity</th><th>Status</th><th>Timestamp</th></tr>
+                </thead>
+                <tbody>
+                  {filteredActivities.length === 0 ? (
+                    <tr><td colSpan={4} className="text-center py-4 text-muted">No clearance activities recorded yet.</td></tr>
+                  ) : (
+                    filteredActivities.map((a) => (
+                      <tr key={a.id}>
+                        <td className="fw-semibold">{a.actor}</td>
+                        <td>{a.action}</td>
+                        <td><StatusBadge status={a.status} /></td>
+                        <td className="small text-muted text-nowrap">{a.time}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </Table>
+            </div>
           </div>
         </Col>
         <Col lg={4}>

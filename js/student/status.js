@@ -44,7 +44,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     const reviews = currentRequest.departmentReviews;
     const approved = reviews.filter((r) => r.status === 'Approved').length;
     const pct = Math.round((approved / reviews.length) * 100);
-    const isCleared = currentRequest.overallStatus === 'Fully Cleared';
+    const reviews = Array.isArray(currentRequest.departmentReviews) ? currentRequest.departmentReviews : [];
+    const isCleared =
+      currentRequest.overallStatus === 'Fully Cleared' &&
+      reviews.length > 0 &&
+      reviews.every((r) => r.status === 'Approved');
 
     summaryEl.innerHTML = `
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
@@ -55,8 +59,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
           ${UI.renderStatusBadge(currentRequest.overallStatus)}
-          <button class="btn btn-accent btn-sm" id="openCertificateBtn" type="button" data-bs-toggle="tooltip" title="Open printable DBU Clearance Certificate">
-            <i class="fas fa-certificate me-1"></i>${isCleared ? 'Download / Print Certificate' : 'Preview Certificate'}
+          <button class="btn ${isCleared ? 'btn-accent' : 'btn-secondary'} btn-sm" id="openCertificateBtn" type="button" ${isCleared ? '' : 'disabled'} data-bs-toggle="tooltip" title="${isCleared ? 'Open printable DBU Clearance Certificate' : 'Locked until all department approvals are completed'}">
+            <i class="fas ${isCleared ? 'fa-certificate' : 'fa-lock'} me-1"></i>${isCleared ? 'Download / Print Certificate' : 'Certificate Locked'}
           </button>
         </div>
       </div>
@@ -122,7 +126,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function openCertificate(req) {
-    const isCleared = req.overallStatus === 'Fully Cleared';
+    const isCleared =
+      req &&
+      req.overallStatus === 'Fully Cleared' &&
+      Array.isArray(req.departmentReviews) &&
+      req.departmentReviews.length > 0 &&
+      req.departmentReviews.every((d) => d.status === 'Approved');
+    if (!isCleared) {
+      UI.showToast('Certificate download is locked until all required departments have approved your clearance.', 'warning');
+      return;
+    }
     const certBody = document.getElementById('certificatePrintableArea');
     const warnBanner = isCleared
       ? ''
@@ -211,14 +224,20 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   document.getElementById('printCertificateActionBtn')?.addEventListener('click', () => {
+    const reviews = Array.isArray(currentRequest?.departmentReviews) ? currentRequest.departmentReviews : [];
+    const isCleared =
+      currentRequest?.overallStatus === 'Fully Cleared' &&
+      reviews.length > 0 &&
+      reviews.every((r) => r.status === 'Approved');
+    if (!isCleared) {
+      UI.showToast('Certificate printing is locked until all department approvals are finished.', 'warning');
+      return;
+    }
     window.print();
   });
 
-  // Also allow viewing sample Fully Cleared certificate for Abebe Kebede
-  document.getElementById('viewSampleClearedBtn')?.addEventListener('click', async () => {
-    const sample = await ApiService.getStudentClearance('DBU-1501-92');
-    if (sample) openCertificate(sample);
-  });
+  const sampleBtn = document.getElementById('viewSampleClearedBtn');
+  if (sampleBtn) sampleBtn.remove();
 
   await loadStatus();
 });
