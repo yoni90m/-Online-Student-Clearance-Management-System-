@@ -234,4 +234,26 @@ describe('DBU Clearance Frontend Unit & Component Tests', () => {
     expect(screen.getByRole('button', { name: /Sign In/i })).toBeInTheDocument();
     expect(screen.queryByText(/Quick Sign In/i)).not.toBeInTheDocument();
   });
+
+  it('saves assigned officer username and custom password for login', async () => {
+    const prevMode = API_CONFIG.USE_LOCAL_DEMO_DATA;
+    API_CONFIG.USE_LOCAL_DEMO_DATA = true;
+    try {
+      const saved = await ApiService.saveOfficer({
+        staffId: 'DBU2509999',
+        username: 'officer.testing',
+        password: 'CustomPass@99',
+        fullName: 'Tesfaye Alemu',
+        email: 'tesfaye.alemu@dbu.edu.et',
+        phone: '+251 91 555 7788',
+        departmentId: 1,
+        departmentName: 'DBU Main Library',
+        status: 'Active'
+      });
+      expect(saved.username).toBe('officer.testing');
+      expect(saved.password).toBe('CustomPass@99');
+    } finally {
+      API_CONFIG.USE_LOCAL_DEMO_DATA = prevMode;
+    }
+  });
 });

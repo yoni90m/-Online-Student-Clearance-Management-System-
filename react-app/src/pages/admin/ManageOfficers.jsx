@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Badge, Button, Col, Form, Modal, Row, Table } from 'react-bootstrap';
+import { Alert, Badge, Button, Col, Form, Modal, Row, Table } from 'react-bootstrap';
 import DashboardLayout from '../../components/DashboardLayout';
 import { useAuth } from '../../context/AuthContext';
 import { ApiService } from '../../services/api';
@@ -9,7 +9,8 @@ import {
   validateDbuId,
   validateEmail,
   validatePersonName,
-  validatePhone
+  validatePhone,
+  validateUsername
 } from '../../utils/validation';
 
 export default function ManageOfficers() {
@@ -20,8 +21,9 @@ export default function ManageOfficers() {
   const [acadDepts, setAcadDepts] = useState([]);
   const [search, setSearch] = useState('');
   const [showModal, setShowModal] = useState(false);
-  const [form, setForm] = useState({ id: null, staffId: '', username: '', fullName: '', email: '', phone: '', collegeId: '', academicDepartmentId: '', departmentId: 0, status: 'Active' });
+  const [form, setForm] = useState({ id: null, staffId: '', username: '', password: '', fullName: '', email: '', phone: '', collegeId: '', academicDepartmentId: '', departmentId: 0, status: 'Active' });
   const [errors, setErrors] = useState({});
+  const [lastCredentials, setLastCredentials] = useState(null);
   const [viewTarget, setViewTarget] = useState(null);
   const [resetTarget, setResetTarget] = useState(null);
   const [resetPwd, setResetPwd] = useState('');
@@ -52,8 +54,12 @@ export default function ManageOfficers() {
 
   const handleSave = async (e) => {
     e.preventDefault();
+    const rawUsername = (form.username || '').trim();
+    const rawPwd = (form.password || '').trim();
     const { valid, errors: nextErrors } = collectErrors({
       staffId: validateDbuId(form.staffId, 'Staff ID'),
+      username: rawUsername ? validateUsername(rawUsername) : null,
+      password: rawPwd && rawPwd.length < 6 ? 'Password must be at least 6 characters.' : null,
       fullName: validatePersonName(form.fullName, 'Full Name', true),
       email: validateEmail(form.email),
       phone: validatePhone(form.phone)
@@ -67,10 +73,14 @@ export default function ManageOfficers() {
     const dept = departments.find((d) => Number(d.id) === Number(form.departmentId));
     const col = colleges.find((c) => Number(c.id) === Number(form.collegeId));
     const acDept = acadDepts.find((d) => Number(d.id) === Number(form.academicDepartmentId));
+    const normalizedStaffId = normalizeDbuId(form.staffId);
+    const effectiveUsername = rawUsername ? rawUsername.toLowerCase() : normalizedStaffId.toLowerCase();
     try {
-      await ApiService.saveOfficer({
+      const saved = await ApiService.saveOfficer({
         ...form,
-        staffId: normalizeDbuId(form.staffId),
+        staffId: normalizedStaffId,
+        username: effectiveUsername,
+        ...(rawPwd ? { password: rawPwd } : { password: '' }),
         fullName: form.fullName.trim(),
         email: form.email.trim(),
         phone: form.phone.trim(),
@@ -81,7 +91,16 @@ export default function ManageOfficers() {
         departmentId: form.academicDepartmentId ? Number(form.academicDepartmentId) : Number(form.departmentId || 0),
         departmentName: acDept?.name || dept?.name || form.departmentName || 'Department'
       });
-      showToast('Officer saved.', 'success');
+      if (!form.id || rawPwd) {
+        setLastCredentials({
+          fullName: form.fullName.trim(),
+          staffId: saved?.staffId || normalizedStaffId,
+          username: saved?.username || effectiveUsername,
+          email: form.email.trim(),
+          password: rawPwd || 'Officer@2026'
+        });
+      }
+      showToast(form.id ? 'Officer updated.' : 'Officer assigned and login account created.', 'success');
       setShowModal(false);
       await load();
     } catch (err) {
@@ -114,10 +133,16 @@ export default function ManageOfficers() {
     <DashboardLayout role="ADMIN" pageTitle="Manage Officers" pageSubtitle="Department Officer Assignments" searchValue={search} onSearchChange={setSearch}>
       <div className="d-flex justify-content-between mb-3 gap-2">
         <Form.Control size="sm" type="search" placeholder="Search officers..." value={search} onChange={(e) => setSearch(e.target.value)} style={{ maxWidth: 320 }} />
-        <Button size="sm" className="btn-navy" onClick={() => { setForm({ id: null, staffId: '', fullName: '', email: '', phone: '', collegeId: '', academicDepartmentId: '', departmentId: 0, status: 'Active' }); setShowModal(true); }}>
+        <Button size="sm" className="btn-navy" onClick={() => { setForm({ id: null, staffId: '', username: '', password: '', fullName: '', email: '', phone: '', collegeId: '', academicDepartmentId: '', departmentId: 0, status: 'Active' }); setShowModal(true); }}>
           <i className="fas fa-user-plus me-1" />Assign Officer
         </Button>
       </div>
+
+      {lastCredentials && (
+        <Alert variant="success" dismissible onClose={() => setLastCredentials(null)} className="small">
+          <strong>Officer Login Ready ({lastCredentials.fullName}):</strong> Sign in at <code>/login</code> with Staff ID <code>{lastCredentials.staffId}</code>, Username <code>{lastCredentials.username}</code>, or Email <code>{lastCredentials.email}</code> &bull; Password: <code>{lastCredentials.password}</code>
+        </Alert>
+      )}
 
       <div className="data-card">
         <Table responsive hover className="mb-0 align-middle">
@@ -138,7 +163,7 @@ export default function ManageOfficers() {
                 <td className="text-nowrap"><Badge bg={o.status === 'Active' ? 'success' : 'secondary'}>{o.status}</Badge></td>
                 <td className="text-end text-nowrap">
                   <Button size="sm" variant="outline-secondary" className="me-1" onClick={() => setViewTarget(o)}>View</Button>
-                  <Button size="sm" variant="outline-primary" onClick={() => { setForm({ ...o, username: o.username || (o.email || '').split('@')[0] }); setShowModal(true); }}>Edit</Button>
+                  <Button size="sm" variant="outline-primary" onClick={() => { setForm({ ...o, password: '', username: o.username || (o.staffId || '').toLowerCase() }); setShowModal(true); }}>Edit</Button>
                 </td>
               </tr>
             ))}
@@ -151,7 +176,8 @@ export default function ManageOfficers() {
           <Modal.Header closeButton><Modal.Title className="fw-bold fs-5">Department Officer</Modal.Title></Modal.Header>
           <Modal.Body className="d-flex flex-column gap-2">
             <div><Form.Label>Staff ID</Form.Label><Form.Control required isInvalid={Boolean(errors.staffId)} placeholder="DBU2501001" value={form.staffId} onChange={(e) => { setForm({ ...form, staffId: e.target.value.toUpperCase() }); setErrors({ ...errors, staffId: null }); }} /><Form.Control.Feedback type="invalid">{errors.staffId}</Form.Control.Feedback></div>
-            <div><Form.Label>Username</Form.Label><Form.Control value={form.username || ''} placeholder="officer.department" onChange={(e) => setForm({ ...form, username: e.target.value })} /></div>
+            <div><Form.Label>Username</Form.Label><Form.Control isInvalid={Boolean(errors.username)} value={form.username || ''} placeholder="Leave blank to use Staff ID (e.g. dbu2501001)" onChange={(e) => { setForm({ ...form, username: e.target.value }); setErrors({ ...errors, username: null }); }} /><Form.Control.Feedback type="invalid">{errors.username}</Form.Control.Feedback></div>
+            <div><Form.Label>{form.id ? 'New Password (optional)' : 'Initial Password (optional)'}</Form.Label><Form.Control type="password" isInvalid={Boolean(errors.password)} value={form.password || ''} placeholder={form.id ? 'Leave blank to keep existing password' : 'Leave blank for default: Officer@2026'} onChange={(e) => { setForm({ ...form, password: e.target.value }); setErrors({ ...errors, password: null }); }} /><Form.Control.Feedback type="invalid">{errors.password}</Form.Control.Feedback></div>
             <div><Form.Label>Full Name</Form.Label><Form.Control required isInvalid={Boolean(errors.fullName)} value={form.fullName} onChange={(e) => { setForm({ ...form, fullName: e.target.value }); setErrors({ ...errors, fullName: null }); }} /><Form.Control.Feedback type="invalid">{errors.fullName}</Form.Control.Feedback></div>
             <div><Form.Label>Email</Form.Label><Form.Control required type="email" isInvalid={Boolean(errors.email)} value={form.email} onChange={(e) => { setForm({ ...form, email: e.target.value }); setErrors({ ...errors, email: null }); }} /><Form.Control.Feedback type="invalid">{errors.email}</Form.Control.Feedback></div>
             <div><Form.Label>Phone</Form.Label><Form.Control required isInvalid={Boolean(errors.phone)} value={form.phone} onChange={(e) => { setForm({ ...form, phone: e.target.value }); setErrors({ ...errors, phone: null }); }} /><Form.Control.Feedback type="invalid">{errors.phone}</Form.Control.Feedback></div>

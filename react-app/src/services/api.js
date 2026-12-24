@@ -736,9 +736,23 @@ export const ApiService = {
     const phoneErr = validatePhone(officer.phone);
     if (phoneErr) throw new Error(phoneErr);
 
+    const rawUsername = String(officer.username || '').trim().toLowerCase();
+    const username = rawUsername || staffId.toLowerCase();
+    if (rawUsername) {
+      const unameErr = validateUsername(rawUsername);
+      if (unameErr) throw new Error(unameErr);
+    }
+    const rawPassword = String(officer.password || '').trim();
+    if (rawPassword && rawPassword.length < 6) {
+      throw new Error('Password must be at least 6 characters.');
+    }
+
     const db = DemoStore.getData();
     if (db.officers.some((o) => String(o.id) !== String(officer.id || '') && (String(o.staffId).toUpperCase() === staffId || String(o.email).toLowerCase() === officer.email.trim().toLowerCase()))) {
       throw new Error('Officer Staff ID or Email is already registered.');
+    }
+    if (db.officers.some((o) => String(o.id) !== String(officer.id || '') && String(o.username || o.email.split('@')[0]).toLowerCase() === username)) {
+      throw new Error(`Username ${username} is already taken.`);
     }
     const cols = db.colleges || INITIAL_DEMO_DATA.colleges;
     const acDepts = db.academicDepartments || INITIAL_DEMO_DATA.academicDepartments;
@@ -747,6 +761,7 @@ export const ApiService = {
     const enriched = {
       ...officer,
       staffId,
+      username,
       fullName: officer.fullName.trim(),
       email: officer.email.trim(),
       phone: officer.phone.trim(),
@@ -757,6 +772,13 @@ export const ApiService = {
       departmentId: matchedAcDept && (!officer.departmentId || Number(officer.departmentId) === 0) ? matchedAcDept.id : Number(officer.departmentId || 0),
       departmentName: matchedAcDept && (!officer.departmentName || officer.departmentName === 'Department') ? matchedAcDept.name : officer.departmentName
     };
+    if (rawPassword) {
+      enriched.password = rawPassword;
+    } else if (!enriched.id) {
+      enriched.password = 'Officer@2026';
+    } else {
+      delete enriched.password;
+    }
     const nowStr = nowTimestamp();
     if (enriched.id) {
       const idx = db.officers.findIndex((o) => String(o.id) === String(enriched.id));
@@ -766,6 +788,7 @@ export const ApiService = {
       const created = { ...enriched, id: Date.now(), role: 'DEPARTMENT_OFFICER', createdAt: nowStr };
       db.officers.unshift(created);
       db.activities.unshift({ id: Date.now(), actor: 'DBU Administrator', action: `Registered officer ${created.fullName} (${created.staffId})`, status: 'Approved', time: nowStr });
+      return created;
     }
     DemoStore.saveData(db);
     return enriched;
