@@ -66,21 +66,23 @@ public class ClearanceService {
                 }
             }
         }
+        String normalizedStudentId = ValidationHelper.normalizeAndValidateDbuId(payload.getStudentId(), "Student ID");
+        String validReason = ValidationHelper.validateTextName(payload.getReason(), "Clearance Purpose", 2, 120);
         String now = LocalDateTime.now().format(TS_FMT);
         List<Department> activeDepts = deptRepo.findByActiveTrueAndRequiredTrue();
 
-        Student stu = studentRepo.findByStudentIdIgnoreCase(payload.getStudentId()).orElse(null);
+        Student stu = studentRepo.findByStudentIdIgnoreCase(normalizedStudentId).orElse(null);
 
         ClearanceRequest req = new ClearanceRequest();
         req.setReferenceNo("CLR-2026-" + (System.currentTimeMillis() % 100000));
-        req.setStudentId(stu != null ? stu.getStudentId() : payload.getStudentId());
+        req.setStudentId(stu != null ? stu.getStudentId() : normalizedStudentId);
         req.setStudentName(stu != null ? stu.getFullName() : payload.getStudentName());
         req.setProgram(stu != null ? stu.getProgram() : payload.getProgram());
         req.setFaculty(stu != null && stu.getFaculty() != null ? stu.getFaculty() : payload.getFaculty());
         req.setCollegeId(stu != null ? stu.getCollegeId() : payload.getCollegeId());
         req.setDepartmentId(stu != null ? stu.getDepartmentId() : payload.getDepartmentId());
         req.setDepartmentName(stu != null && stu.getDepartment() != null ? stu.getDepartment() : payload.getDepartmentName());
-        req.setReason(payload.getReason());
+        req.setReason(validReason);
         req.setAcademicSession(payload.getAcademicSession());
         req.setSubmittedAt(now);
         req.setNotes(payload.getNotes());

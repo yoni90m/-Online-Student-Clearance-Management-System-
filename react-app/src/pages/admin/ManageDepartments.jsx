@@ -3,6 +3,13 @@ import { Badge, Button, Col, Form, Modal, Row, Tab, Tabs } from 'react-bootstrap
 import DashboardLayout from '../../components/DashboardLayout';
 import { useAuth } from '../../context/AuthContext';
 import { ApiService } from '../../services/api';
+import {
+  collectErrors,
+  validateCode,
+  validateEmail,
+  validatePersonName,
+  validateTextName
+} from '../../utils/validation';
 
 const EMPTY_UNIT = { id: null, code: '', name: '', headName: '', email: '', location: '', description: '', active: true, required: true };
 const EMPTY_COLLEGE = { id: null, name: '', description: '' };
@@ -55,16 +62,36 @@ export default function ManageDepartments() {
 
   const handleSaveUnit = async (e) => {
     e.preventDefault();
-    await ApiService.saveDepartment({ ...form, code: form.code.toUpperCase() });
-    showToast('Clearance unit saved.', 'success');
-    setShowModal(false);
-    await load();
+    const { valid, errors } = collectErrors({
+      code: validateCode(form.code, 'Unit Code', 16),
+      name: validateTextName(form.name, 'Unit Name', 2, 150),
+      headName: validatePersonName(form.headName, 'Head Officer Name', true),
+      email: validateEmail(form.email),
+      location: validateTextName(form.location, 'Location', 2, 200)
+    });
+    if (!valid) {
+      showToast(Object.values(errors).find(Boolean), 'danger');
+      return;
+    }
+    try {
+      await ApiService.saveDepartment({ ...form, code: form.code.trim().toUpperCase(), name: form.name.trim(), headName: form.headName.trim(), email: form.email.trim(), location: form.location.trim() });
+      showToast('Clearance unit saved.', 'success');
+      setShowModal(false);
+      await load();
+    } catch (err) {
+      showToast(err.message || 'Failed to save clearance unit.', 'danger');
+    }
   };
 
   const handleSaveCollege = async (e) => {
     e.preventDefault();
+    const nameErr = validateTextName(collegeForm.name, 'College Name', 2, 180);
+    if (nameErr) {
+      showToast(nameErr, 'danger');
+      return;
+    }
     try {
-      await ApiService.saveCollege(collegeForm);
+      await ApiService.saveCollege({ ...collegeForm, name: collegeForm.name.trim() });
       showToast('College saved.', 'success');
       setShowCollegeModal(false);
       await load();
@@ -75,8 +102,13 @@ export default function ManageDepartments() {
 
   const handleSaveAcadDept = async (e) => {
     e.preventDefault();
+    const nameErr = validateTextName(acadDeptForm.name, 'Department Name', 2, 180);
+    if (nameErr) {
+      showToast(nameErr, 'danger');
+      return;
+    }
     try {
-      await ApiService.saveAcademicDepartment(acadDeptForm);
+      await ApiService.saveAcademicDepartment({ ...acadDeptForm, name: acadDeptForm.name.trim() });
       showToast('Academic department saved.', 'success');
       setShowAcadDeptModal(false);
       await load();

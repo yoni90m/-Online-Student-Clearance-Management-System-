@@ -8,6 +8,7 @@ import edu.dbu.clearance.repository.AcademicDepartmentRepository;
 import edu.dbu.clearance.repository.CollegeRepository;
 import edu.dbu.clearance.repository.DepartmentOfficerRepository;
 import edu.dbu.clearance.repository.UserAccountRepository;
+import edu.dbu.clearance.service.ValidationHelper;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
@@ -52,6 +53,16 @@ public class OfficerController {
 
     @PostMapping
     public DepartmentOfficer create(@RequestBody DepartmentOfficer officer) {
+        officer.setStaffId(ValidationHelper.normalizeAndValidateDbuId(officer.getStaffId(), "Staff ID"));
+        officer.setFullName(ValidationHelper.validatePersonName(officer.getFullName(), "Full Name", true));
+        officer.setEmail(ValidationHelper.validateEmail(officer.getEmail()));
+        officer.setPhone(ValidationHelper.validatePhone(officer.getPhone()));
+
+        if (officerRepo.findByEmailIgnoreCaseOrStaffIdIgnoreCase(officer.getEmail(), officer.getStaffId()).isPresent()
+                || userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCase(officer.getEmail(), officer.getStaffId()).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Officer Staff ID or Email is already registered.");
+        }
+
         resolveAcademicAssignment(officer);
         if (officer.getDepartmentId() == null) officer.setDepartmentId(0L);
         if (officer.getDepartmentName() == null || officer.getDepartmentName().isBlank()) {
@@ -64,6 +75,7 @@ public class OfficerController {
         if (userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCase(saved.getEmail(), saved.getStaffId()).isEmpty()) {
             UserAccount acc = new UserAccount();
             acc.setIdentifier(saved.getStaffId());
+            acc.setUsername(saved.getStaffId().toLowerCase());
             acc.setEmail(saved.getEmail());
             acc.setFullName(saved.getFullName());
             acc.setPasswordHash(passwordEncoder.encode("Officer@2026"));
@@ -84,10 +96,21 @@ public class OfficerController {
     public DepartmentOfficer update(@PathVariable Long id, @RequestBody DepartmentOfficer updates) {
         DepartmentOfficer existing = officerRepo.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Officer not found"));
-        existing.setStaffId(updates.getStaffId());
-        existing.setFullName(updates.getFullName());
-        existing.setEmail(updates.getEmail());
-        existing.setPhone(updates.getPhone());
+        String nextStaffId = ValidationHelper.normalizeAndValidateDbuId(updates.getStaffId(), "Staff ID");
+        String nextEmail = ValidationHelper.validateEmail(updates.getEmail());
+        String nextName = ValidationHelper.validatePersonName(updates.getFullName(), "Full Name", true);
+        String nextPhone = ValidationHelper.validatePhone(updates.getPhone());
+
+        officerRepo.findByEmailIgnoreCaseOrStaffIdIgnoreCase(nextEmail, nextStaffId).ifPresent(other -> {
+            if (!other.getId().equals(existing.getId())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Officer Staff ID or Email is already registered.");
+            }
+        });
+
+        existing.setStaffId(nextStaffId);
+        existing.setFullName(nextName);
+        existing.setEmail(nextEmail);
+        existing.setPhone(nextPhone);
         existing.setCollegeId(updates.getCollegeId());
         existing.setCollegeName(updates.getCollegeName());
         existing.setAcademicDepartmentId(updates.getAcademicDepartmentId());

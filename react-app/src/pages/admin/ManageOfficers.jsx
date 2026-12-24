@@ -3,6 +3,14 @@ import { Badge, Button, Col, Form, Modal, Row, Table } from 'react-bootstrap';
 import DashboardLayout from '../../components/DashboardLayout';
 import { useAuth } from '../../context/AuthContext';
 import { ApiService } from '../../services/api';
+import {
+  collectErrors,
+  normalizeDbuId,
+  validateDbuId,
+  validateEmail,
+  validatePersonName,
+  validatePhone
+} from '../../utils/validation';
 
 export default function ManageOfficers() {
   const { showToast } = useAuth();
@@ -13,6 +21,7 @@ export default function ManageOfficers() {
   const [search, setSearch] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState({ id: null, staffId: '', username: '', fullName: '', email: '', phone: '', collegeId: '', academicDepartmentId: '', departmentId: 0, status: 'Active' });
+  const [errors, setErrors] = useState({});
   const [viewTarget, setViewTarget] = useState(null);
   const [resetTarget, setResetTarget] = useState(null);
   const [resetPwd, setResetPwd] = useState('');
@@ -43,21 +52,41 @@ export default function ManageOfficers() {
 
   const handleSave = async (e) => {
     e.preventDefault();
+    const { valid, errors: nextErrors } = collectErrors({
+      staffId: validateDbuId(form.staffId, 'Staff ID'),
+      fullName: validatePersonName(form.fullName, 'Full Name', true),
+      email: validateEmail(form.email),
+      phone: validatePhone(form.phone)
+    });
+    setErrors(nextErrors);
+    if (!valid) {
+      showToast(Object.values(nextErrors).find(Boolean) || 'Please fix the highlighted fields.', 'danger');
+      return;
+    }
+
     const dept = departments.find((d) => Number(d.id) === Number(form.departmentId));
     const col = colleges.find((c) => Number(c.id) === Number(form.collegeId));
     const acDept = acadDepts.find((d) => Number(d.id) === Number(form.academicDepartmentId));
-    await ApiService.saveOfficer({
-      ...form,
-      collegeId: form.collegeId ? Number(form.collegeId) : null,
-      collegeName: col?.name || form.collegeName || '',
-      academicDepartmentId: form.academicDepartmentId ? Number(form.academicDepartmentId) : null,
-      academicDepartmentName: acDept?.name || form.academicDepartmentName || '',
-      departmentId: form.academicDepartmentId ? Number(form.academicDepartmentId) : Number(form.departmentId || 0),
-      departmentName: acDept?.name || dept?.name || form.departmentName || 'Department'
-    });
-    showToast('Officer saved.', 'success');
-    setShowModal(false);
-    await load();
+    try {
+      await ApiService.saveOfficer({
+        ...form,
+        staffId: normalizeDbuId(form.staffId),
+        fullName: form.fullName.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+        collegeId: form.collegeId ? Number(form.collegeId) : null,
+        collegeName: col?.name || form.collegeName || '',
+        academicDepartmentId: form.academicDepartmentId ? Number(form.academicDepartmentId) : null,
+        academicDepartmentName: acDept?.name || form.academicDepartmentName || '',
+        departmentId: form.academicDepartmentId ? Number(form.academicDepartmentId) : Number(form.departmentId || 0),
+        departmentName: acDept?.name || dept?.name || form.departmentName || 'Department'
+      });
+      showToast('Officer saved.', 'success');
+      setShowModal(false);
+      await load();
+    } catch (err) {
+      showToast(err.message || 'Failed to save officer.', 'danger');
+    }
   };
 
   const handleResetPassword = async (e) => {
@@ -117,15 +146,15 @@ export default function ManageOfficers() {
         </Table>
       </div>
 
-      <Modal show={showModal} onHide={() => setShowModal(false)}>
-        <Form onSubmit={handleSave}>
+      <Modal show={showModal} onHide={() => { setShowModal(false); setErrors({}); }}>
+        <Form noValidate onSubmit={handleSave}>
           <Modal.Header closeButton><Modal.Title className="fw-bold fs-5">Department Officer</Modal.Title></Modal.Header>
           <Modal.Body className="d-flex flex-column gap-2">
-            <div><Form.Label>Staff ID</Form.Label><Form.Control required value={form.staffId} onChange={(e) => setForm({ ...form, staffId: e.target.value })} /></div>
+            <div><Form.Label>Staff ID</Form.Label><Form.Control required isInvalid={Boolean(errors.staffId)} placeholder="DBU2501001" value={form.staffId} onChange={(e) => { setForm({ ...form, staffId: e.target.value.toUpperCase() }); setErrors({ ...errors, staffId: null }); }} /><Form.Control.Feedback type="invalid">{errors.staffId}</Form.Control.Feedback></div>
             <div><Form.Label>Username</Form.Label><Form.Control value={form.username || ''} placeholder="officer.department" onChange={(e) => setForm({ ...form, username: e.target.value })} /></div>
-            <div><Form.Label>Full Name</Form.Label><Form.Control required value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} /></div>
-            <div><Form.Label>Email</Form.Label><Form.Control required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
-            <div><Form.Label>Phone</Form.Label><Form.Control required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
+            <div><Form.Label>Full Name</Form.Label><Form.Control required isInvalid={Boolean(errors.fullName)} value={form.fullName} onChange={(e) => { setForm({ ...form, fullName: e.target.value }); setErrors({ ...errors, fullName: null }); }} /><Form.Control.Feedback type="invalid">{errors.fullName}</Form.Control.Feedback></div>
+            <div><Form.Label>Email</Form.Label><Form.Control required type="email" isInvalid={Boolean(errors.email)} value={form.email} onChange={(e) => { setForm({ ...form, email: e.target.value }); setErrors({ ...errors, email: null }); }} /><Form.Control.Feedback type="invalid">{errors.email}</Form.Control.Feedback></div>
+            <div><Form.Label>Phone</Form.Label><Form.Control required isInvalid={Boolean(errors.phone)} value={form.phone} onChange={(e) => { setForm({ ...form, phone: e.target.value }); setErrors({ ...errors, phone: null }); }} /><Form.Control.Feedback type="invalid">{errors.phone}</Form.Control.Feedback></div>
             <div>
               <Form.Label>Account Status</Form.Label>
               <Form.Select value={form.status || 'Active'} onChange={(e) => setForm({ ...form, status: e.target.value })}>

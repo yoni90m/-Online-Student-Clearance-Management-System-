@@ -3,6 +3,14 @@ import { Badge, Button, Col, Form, Modal, Row, Table } from 'react-bootstrap';
 import DashboardLayout from '../../components/DashboardLayout';
 import { useAuth } from '../../context/AuthContext';
 import { ApiService } from '../../services/api';
+import {
+  collectErrors,
+  normalizeDbuId,
+  validateCode,
+  validateDbuId,
+  validatePersonName,
+  validateTextName
+} from '../../utils/validation';
 
 const EMPTY_ITEM = {
   id: null,
@@ -75,14 +83,33 @@ export default function LentMaterials() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    await ApiService.saveLentMaterial({
-      ...form,
-      departmentId: user.departmentId,
-      departmentName: user.departmentName
+    const { valid, errors } = collectErrors({
+      studentId: validateDbuId(form.studentId, 'Student ID'),
+      studentName: validatePersonName(form.studentName, 'Student Name'),
+      itemCode: validateCode(form.itemCode, 'Item Code', 60),
+      itemName: validateTextName(form.itemName, 'Item Name', 2, 200),
+      quantity: Number(form.quantity) < 1 ? 'Quantity must be at least 1.' : null
     });
-    showToast(form.id ? 'Lent material record updated.' : 'Recorded material lent to student.', 'success');
-    setShowModal(false);
-    await load();
+    if (!valid) {
+      showToast(Object.values(errors).find(Boolean), 'danger');
+      return;
+    }
+    try {
+      await ApiService.saveLentMaterial({
+        ...form,
+        studentId: normalizeDbuId(form.studentId),
+        studentName: form.studentName.trim(),
+        itemCode: form.itemCode.trim().toUpperCase(),
+        itemName: form.itemName.trim(),
+        departmentId: user.departmentId,
+        departmentName: user.departmentName
+      });
+      showToast(form.id ? 'Lent material record updated.' : 'Recorded material lent to student.', 'success');
+      setShowModal(false);
+      await load();
+    } catch (err) {
+      showToast(err.message || 'Unable to save material record.', 'danger');
+    }
   };
 
   const handleDelete = async (id) => {

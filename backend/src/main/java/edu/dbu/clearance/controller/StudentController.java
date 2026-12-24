@@ -7,6 +7,7 @@ import edu.dbu.clearance.repository.ActivityLogRepository;
 import edu.dbu.clearance.repository.StudentRepository;
 import edu.dbu.clearance.repository.UserAccountRepository;
 import edu.dbu.clearance.service.AuthService;
+import edu.dbu.clearance.service.ValidationHelper;
 import io.jsonwebtoken.Claims;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -53,15 +54,34 @@ public class StudentController {
 
     @PostMapping
     public Student create(@RequestBody Student s) {
-        String sid = s.getStudentId() == null ? "" : s.getStudentId().trim().toUpperCase();
-        if (sid.isEmpty()) {
-            sid = authService.generateNextStudentId("2019");
-        } else if (studentRepo.findByStudentIdIgnoreCase(sid).isPresent()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Student ID already exists");
+        String rawSid = s.getStudentId() == null ? "" : s.getStudentId().trim();
+        String sid = rawSid.isEmpty()
+                ? authService.generateNextStudentId("2019")
+                : ValidationHelper.normalizeAndValidateDbuId(rawSid, "Student ID");
+
+        if (studentRepo.findByStudentIdIgnoreCase(sid).isPresent()
+                || userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCaseOrUsernameIgnoreCase(sid, sid, sid).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Student ID " + sid + " already exists.");
         }
         s.setStudentId(sid);
-        if (s.getFullName() == null || s.getFullName().isBlank()) {
-            s.setFullName(((s.getFirstName() != null ? s.getFirstName() : "") + " " + (s.getLastName() != null ? s.getLastName() : "")).trim());
+
+        if (s.getFirstName() != null && !s.getFirstName().isBlank()) {
+            s.setFirstName(ValidationHelper.validatePersonName(s.getFirstName(), "First Name", false));
+        }
+        if (s.getLastName() != null && !s.getLastName().isBlank()) {
+            s.setLastName(ValidationHelper.validatePersonName(s.getLastName(), "Last Name", false));
+        }
+        String computedFull = (s.getFullName() == null || s.getFullName().isBlank())
+                ? ((s.getFirstName() != null ? s.getFirstName() : "") + " " + (s.getLastName() != null ? s.getLastName() : "")).trim()
+                : s.getFullName();
+        s.setFullName(ValidationHelper.validatePersonName(computedFull, "Full Name", false));
+        s.setEmail(ValidationHelper.validateEmail(s.getEmail()));
+        if (studentRepo.findByEmailIgnoreCase(s.getEmail()).isPresent() || userRepo.findByEmailIgnoreCase(s.getEmail()).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered.");
+        }
+        s.setPhone(ValidationHelper.validatePhone(s.getPhone()));
+        if (s.getProgram() != null && !s.getProgram().isBlank()) {
+            s.setProgram(ValidationHelper.validateTextName(s.getProgram(), "Program", 2, 150));
         }
         if (s.getCreatedAt() == null || s.getCreatedAt().isBlank()) {
             s.setCreatedAt(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
@@ -71,10 +91,15 @@ public class StudentController {
         if (userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCase(saved.getEmail(), saved.getStudentId()).isEmpty()) {
             UserAccount acc = new UserAccount();
             acc.setIdentifier(saved.getStudentId());
+            acc.setUsername(saved.getStudentId().toLowerCase());
             acc.setEmail(saved.getEmail());
             acc.setFullName(saved.getFullName());
             acc.setPasswordHash(passwordEncoder.encode("Student@2026"));
             acc.setRole("STUDENT");
+            acc.setCollegeId(saved.getCollegeId());
+            acc.setCollegeName(saved.getFaculty());
+            acc.setAcademicDepartmentId(saved.getDepartmentId());
+            acc.setAcademicDepartmentName(saved.getDepartment());
             acc.setDepartmentName(saved.getFaculty());
             userRepo.save(acc);
         }
@@ -100,21 +125,50 @@ public class StudentController {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only update your own profile.");
             }
             // Students may only update their own contact details
-            if (updates.getPhone() != null) existing.setPhone(updates.getPhone());
-            if (updates.getAddress() != null) existing.setAddress(updates.getAddress());
-            if (updates.getEmergencyContact() != null) existing.setEmergencyContact(updates.getEmergencyContact());
+            if (updates.getPhone() != null && !updates.getPhone().isBlank()) {
+                existing.setPhone(ValidationHelper.validatePhone(updates.getPhone()));
+            }
+            if (updates.getAddress() != null) existing.setAddress(updates.getAddress().trim());
+            if (updates.getEmergencyContact() != null) existing.setEmergencyContact(updates.getEmergencyContact().trim());
             return studentRepo.save(existing);
         }
-        if (updates.getStudentId() != null) existing.setStudentId(updates.getStudentId());
-        if (updates.getFirstName() != null) existing.setFirstName(updates.getFirstName());
-        if (updates.getLastName() != null) existing.setLastName(updates.getLastName());
-        if (updates.getFullName() != null) existing.setFullName(updates.getFullName());
+        if (updates.getStudentId() != null && !updates.getStudentId().isBlank()) {
+            String nextSid = ValidationHelper.normalizeAndValidateDbuId(updates.getStudentId(), "Student ID");
+            if (!nextSid.equalsIgnoreCase(existing.getStudentId())
+                    && studentRepo.findByStudentIdIgnoreCase(nextSid).isPresent()) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Student ID " + nextSid + " already exists.");
+            }
+            existing.setStudentId(nextSid);
+        }
+        if (updates.getFirstName() != null && !updates.getFirstName().isBlank()) {
+            existing.setFirstName(ValidationHelper.validatePersonName(updates.getFirstName(), "First Name", false));
+        }
+        if (updates.getLastName() != null && !updates.getLastName().isBlank()) {
+            existing.setLastName(ValidationHelper.validatePersonName(updates.getLastName(), "Last Name", false));
+        }
+        if (updates.getFullName() != null && !updates.getFullName().isBlank()) {
+            existing.setFullName(ValidationHelper.validatePersonName(updates.getFullName(), "Full Name", false));
+        }
         if (updates.getSex() != null) existing.setSex(updates.getSex());
-        if (updates.getEmail() != null) existing.setEmail(updates.getEmail());
-        if (updates.getPhone() != null) existing.setPhone(updates.getPhone());
+        if (updates.getEmail() != null && !updates.getEmail().isBlank()) {
+            String validEmail = ValidationHelper.validateEmail(updates.getEmail());
+            studentRepo.findByEmailIgnoreCase(validEmail).ifPresent(other -> {
+                if (!other.getId().equals(existing.getId())) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered.");
+                }
+            });
+            existing.setEmail(validEmail);
+        }
+        if (updates.getPhone() != null && !updates.getPhone().isBlank()) {
+            existing.setPhone(ValidationHelper.validatePhone(updates.getPhone()));
+        }
+        if (updates.getCollegeId() != null) existing.setCollegeId(updates.getCollegeId());
+        if (updates.getDepartmentId() != null) existing.setDepartmentId(updates.getDepartmentId());
         if (updates.getFaculty() != null) existing.setFaculty(updates.getFaculty());
         if (updates.getDepartment() != null) existing.setDepartment(updates.getDepartment());
-        if (updates.getProgram() != null) existing.setProgram(updates.getProgram());
+        if (updates.getProgram() != null && !updates.getProgram().isBlank()) {
+            existing.setProgram(ValidationHelper.validateTextName(updates.getProgram(), "Program", 2, 150));
+        }
         if (updates.getClassYear() != null) existing.setClassYear(updates.getClassYear());
         if (updates.getAcademicYear() != null) existing.setAcademicYear(updates.getAcademicYear());
         if (updates.getStudyAcademicYear() != null) existing.setStudyAcademicYear(updates.getStudyAcademicYear());

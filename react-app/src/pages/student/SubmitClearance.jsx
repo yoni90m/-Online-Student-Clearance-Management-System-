@@ -5,6 +5,7 @@ import DashboardLayout from '../../components/DashboardLayout';
 import StatusBadge from '../../components/StatusBadge';
 import { useAuth } from '../../context/AuthContext';
 import { ApiService } from '../../services/api';
+import { validateDbuId, validateTextName } from '../../utils/validation';
 
 export default function SubmitClearance() {
   const { ensureRole, showToast } = useAuth();
@@ -51,6 +52,14 @@ export default function SubmitClearance() {
       showToast(windowError, 'danger');
       return;
     }
+    const idErr = validateDbuId(user.studentId, 'Student ID');
+    const reasonErr = validateTextName(reason, 'Clearance Purpose', 2, 120);
+    const notesErr = !notes.trim() ? 'Supporting notes are required.' : null;
+    const errMsg = idErr || reasonErr || notesErr || (!declared ? 'Please accept the declaration.' : null);
+    if (errMsg) {
+      showToast(errMsg, 'danger');
+      return;
+    }
     try {
       const created = await ApiService.submitClearanceRequest({
         studentId: user.studentId,
@@ -60,9 +69,9 @@ export default function SubmitClearance() {
         collegeId: user.collegeId,
         departmentId: user.departmentId,
         departmentName: user.department,
-        reason,
+        reason: reason.trim(),
         academicSession: session,
-        notes
+        notes: notes.trim()
       });
       showToast(`Clearance request ${created.referenceNo} submitted!`, 'success');
       navigate('/student/status');

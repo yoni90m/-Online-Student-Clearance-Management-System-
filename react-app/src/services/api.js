@@ -3,6 +3,17 @@
  * Toggle USE_LOCAL_DEMO_DATA = false (or build with VITE_USE_LOCAL_DEMO_DATA=false) when Java Spring Boot + Supabase PostgreSQL backend is live.
  */
 
+import {
+  normalizeDbuId,
+  validateCode,
+  validateDbuId,
+  validateEmail,
+  validatePersonName,
+  validatePhone,
+  validateTextName,
+  validateUsername
+} from '../utils/validation';
+
 export const API_CONFIG = {
   BASE_URL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1',
   USE_LOCAL_DEMO_DATA: import.meta.env.VITE_USE_LOCAL_DEMO_DATA !== undefined
@@ -409,22 +420,61 @@ export const ApiService = {
   async createStudent(student) {
     if (!API_CONFIG.USE_LOCAL_DEMO_DATA) return this.request('/students', { method: 'POST', body: JSON.stringify(student) });
     const db = DemoStore.getData();
-    let finalStudentId = String(student.studentId || '').trim().toUpperCase();
-    if (!finalStudentId || student.autoGenerateId) {
+    let finalStudentId = normalizeDbuId(student.studentId);
+    if (!finalStudentId && student.autoGenerateId) {
       finalStudentId = await this.getNextStudentId(student.entryYear || '2019');
+    } else {
+      const idErr = validateDbuId(finalStudentId, 'Student ID');
+      if (idErr) throw new Error(idErr);
     }
+
+    const firstName = student.firstName ? student.firstName.trim() : '';
+    const lastName = student.lastName ? student.lastName.trim() : '';
+    const fullName = (student.fullName || `${firstName} ${lastName}`).trim();
+    if (firstName) {
+      const err = validatePersonName(firstName, 'First Name');
+      if (err) throw new Error(err);
+    }
+    if (lastName) {
+      const err = validatePersonName(lastName, 'Last Name');
+      if (err) throw new Error(err);
+    }
+    const nameErr = validatePersonName(fullName, 'Full Name');
+    if (nameErr) throw new Error(nameErr);
+
+    const emailErr = validateEmail(student.email);
+    if (emailErr) throw new Error(emailErr);
+    const phoneErr = validatePhone(student.phone);
+    if (phoneErr) throw new Error(phoneErr);
+    if (student.program) {
+      const progErr = validateTextName(student.program, 'Program', 2, 150);
+      if (progErr) throw new Error(progErr);
+    }
+
     const sid = finalStudentId.toLowerCase();
     const mail = (student.email || '').trim().toLowerCase();
     const uname = (student.username || (mail ? mail.split('@')[0] : sid)).trim().toLowerCase();
-    if (db.students.some((s) => s.studentId.toLowerCase() === sid)) {
-      finalStudentId = await this.getNextStudentId(student.entryYear || '2019');
+    const unameErr = validateUsername(uname);
+    if (unameErr) throw new Error(unameErr);
+
+    if (db.students.some((s) => s.studentId.toLowerCase() === sid)
+      || (db.officers || []).some((o) => String(o.staffId || '').toLowerCase() === sid)) {
+      throw new Error(`Student ID ${finalStudentId} is already registered. Each student must have a unique DBU ID.`);
     }
     if (mail && db.students.some((s) => s.email.toLowerCase() === mail)) {
       throw new Error(`Email ${student.email} is already registered.`);
     }
+    if (db.students.some((s) => String(s.username || '').toLowerCase() === uname)) {
+      throw new Error(`Username ${uname} is already taken.`);
+    }
     const nowStr = nowTimestamp();
     const record = {
       ...student,
+      firstName,
+      lastName,
+      fullName,
+      email: student.email.trim(),
+      phone: student.phone.trim(),
       studentId: finalStudentId,
       username: uname,
       id: Date.now(),
@@ -442,7 +492,37 @@ export const ApiService = {
     const db = DemoStore.getData();
     const idx = db.students.findIndex((s) => String(s.id) === String(id));
     if (idx === -1) throw new Error('Student not found');
-    db.students[idx] = { ...db.students[idx], ...updates, updatedAt: nowTimestamp() };
+    const nextUpdates = { ...updates };
+    if (nextUpdates.studentId !== undefined) {
+      const nextSid = normalizeDbuId(nextUpdates.studentId);
+      const idErr = validateDbuId(nextSid, 'Student ID');
+      if (idErr) throw new Error(idErr);
+      if (db.students.some((s) => String(s.id) !== String(id) && s.studentId.toLowerCase() === nextSid.toLowerCase())) {
+        throw new Error(`Student ID ${nextSid} already exists.`);
+      }
+      nextUpdates.studentId = nextSid;
+    }
+    if (nextUpdates.firstName) {
+      const err = validatePersonName(nextUpdates.firstName, 'First Name');
+      if (err) throw new Error(err);
+    }
+    if (nextUpdates.lastName) {
+      const err = validatePersonName(nextUpdates.lastName, 'Last Name');
+      if (err) throw new Error(err);
+    }
+    if (nextUpdates.fullName) {
+      const err = validatePersonName(nextUpdates.fullName, 'Full Name');
+      if (err) throw new Error(err);
+    }
+    if (nextUpdates.email) {
+      const err = validateEmail(nextUpdates.email);
+      if (err) throw new Error(err);
+    }
+    if (nextUpdates.phone) {
+      const err = validatePhone(nextUpdates.phone);
+      if (err) throw new Error(err);
+    }
+    db.students[idx] = { ...db.students[idx], ...nextUpdates, updatedAt: nowTimestamp() };
     db.activities.unshift({ id: Date.now(), actor: 'DBU Administrator', action: `Updated student record ${db.students[idx].fullName} (${db.students[idx].studentId})`, status: 'Approved', time: nowTimestamp() });
     DemoStore.saveData(db);
     return db.students[idx];
@@ -469,15 +549,29 @@ export const ApiService = {
     if (!API_CONFIG.USE_LOCAL_DEMO_DATA) {
       return this.request(dept.id ? `/departments/${dept.id}` : '/departments', { method: dept.id ? 'PUT' : 'POST', body: JSON.stringify(dept) });
     }
+    const codeErr = validateCode(dept.code, 'Unit Code', 16);
+    if (codeErr) throw new Error(codeErr);
+    const nameErr = validateTextName(dept.name, 'Unit Name', 2, 150);
+    if (nameErr) throw new Error(nameErr);
+    const headErr = validatePersonName(dept.headName, 'Department Lead Name', true);
+    if (headErr) throw new Error(headErr);
+    const emailErr = validateEmail(dept.email);
+    if (emailErr) throw new Error(emailErr);
+
     const db = DemoStore.getData();
-    if (dept.id) {
-      const idx = db.departments.findIndex((d) => String(d.id) === String(dept.id));
-      if (idx !== -1) db.departments[idx] = { ...db.departments[idx], ...dept };
+    const normalizedCode = dept.code.trim().toUpperCase();
+    if (db.departments.some((d) => String(d.id) !== String(dept.id || '') && String(d.code).toUpperCase() === normalizedCode)) {
+      throw new Error(`Clearance Unit Code ${normalizedCode} already exists.`);
+    }
+    const normalized = { ...dept, code: normalizedCode, name: dept.name.trim(), headName: dept.headName.trim(), email: dept.email.trim() };
+    if (normalized.id) {
+      const idx = db.departments.findIndex((d) => String(d.id) === String(normalized.id));
+      if (idx !== -1) db.departments[idx] = { ...db.departments[idx], ...normalized };
     } else {
-      db.departments.push({ ...dept, id: Date.now() });
+      db.departments.push({ ...normalized, id: Date.now() });
     }
     DemoStore.saveData(db);
-    return dept;
+    return normalized;
   },
 
   async deleteDepartment(id) {
@@ -497,13 +591,30 @@ export const ApiService = {
     if (!API_CONFIG.USE_LOCAL_DEMO_DATA) {
       return this.request(officer.id ? `/officers/${officer.id}` : '/officers', { method: officer.id ? 'PUT' : 'POST', body: JSON.stringify(officer) });
     }
+    const staffId = normalizeDbuId(officer.staffId);
+    const idErr = validateDbuId(staffId, 'Staff ID');
+    if (idErr) throw new Error(idErr);
+    const nameErr = validatePersonName(officer.fullName, 'Full Name', true);
+    if (nameErr) throw new Error(nameErr);
+    const emailErr = validateEmail(officer.email);
+    if (emailErr) throw new Error(emailErr);
+    const phoneErr = validatePhone(officer.phone);
+    if (phoneErr) throw new Error(phoneErr);
+
     const db = DemoStore.getData();
+    if (db.officers.some((o) => String(o.id) !== String(officer.id || '') && (String(o.staffId).toUpperCase() === staffId || String(o.email).toLowerCase() === officer.email.trim().toLowerCase()))) {
+      throw new Error('Officer Staff ID or Email is already registered.');
+    }
     const cols = db.colleges || INITIAL_DEMO_DATA.colleges;
     const acDepts = db.academicDepartments || INITIAL_DEMO_DATA.academicDepartments;
     const matchedCol = officer.collegeId ? cols.find((c) => Number(c.id) === Number(officer.collegeId)) : null;
     const matchedAcDept = officer.academicDepartmentId ? acDepts.find((d) => Number(d.id) === Number(officer.academicDepartmentId)) : null;
     const enriched = {
       ...officer,
+      staffId,
+      fullName: officer.fullName.trim(),
+      email: officer.email.trim(),
+      phone: officer.phone.trim(),
       collegeId: matchedCol ? matchedCol.id : officer.collegeId || null,
       collegeName: matchedCol ? matchedCol.name : officer.collegeName || '',
       academicDepartmentId: matchedAcDept ? matchedAcDept.id : officer.academicDepartmentId || null,

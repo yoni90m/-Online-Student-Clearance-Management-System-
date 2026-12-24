@@ -4,6 +4,7 @@ import edu.dbu.clearance.entity.AcademicDepartment;
 import edu.dbu.clearance.entity.College;
 import edu.dbu.clearance.repository.AcademicDepartmentRepository;
 import edu.dbu.clearance.repository.CollegeRepository;
+import edu.dbu.clearance.service.ValidationHelper;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -42,8 +43,7 @@ public class AcademicController {
     @PostMapping("/colleges")
     @PreAuthorize("hasRole('ADMIN')")
     public College createCollege(@RequestBody Map<String, String> body) {
-        String name = body.getOrDefault("name", "").trim();
-        if (name.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "College name is required");
+        String name = ValidationHelper.validateTextName(body.get("name"), "College name", 2, 180);
         if (collegeRepo.findByNameIgnoreCase(name).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "College already exists");
         }
@@ -58,8 +58,16 @@ public class AcademicController {
     public College updateCollege(@PathVariable Long id, @RequestBody Map<String, String> body) {
         College c = collegeRepo.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "College not found"));
-        String name = body.getOrDefault("name", "").trim();
-        if (!name.isEmpty()) c.setName(name);
+        String rawName = body.getOrDefault("name", "").trim();
+        if (!rawName.isEmpty()) {
+            String name = ValidationHelper.validateTextName(rawName, "College name", 2, 180);
+            collegeRepo.findByNameIgnoreCase(name).ifPresent(other -> {
+                if (!other.getId().equals(c.getId())) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "College already exists");
+                }
+            });
+            c.setName(name);
+        }
         if (body.containsKey("description")) c.setDescription(body.getOrDefault("description", "").trim());
         return collegeRepo.save(c);
     }
@@ -69,8 +77,7 @@ public class AcademicController {
     public AcademicDepartment createDepartment(@PathVariable Long collegeId, @RequestBody Map<String, String> body) {
         College college = collegeRepo.findById(collegeId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "College not found"));
-        String name = body.getOrDefault("name", "").trim();
-        if (name.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Department name is required");
+        String name = ValidationHelper.validateTextName(body.get("name"), "Department name", 2, 180);
         if (deptRepo.findByCollegeIdAndNameIgnoreCase(collegeId, name).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Department already exists in this college");
         }
@@ -85,8 +92,12 @@ public class AcademicController {
     public AcademicDepartment updateDepartment(@PathVariable Long id, @RequestBody Map<String, String> body) {
         AcademicDepartment d = deptRepo.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Department not found"));
-        String name = body.getOrDefault("name", "").trim();
-        if (name.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Department name is required");
+        String name = ValidationHelper.validateTextName(body.get("name"), "Department name", 2, 180);
+        deptRepo.findByCollegeIdAndNameIgnoreCase(d.getCollege().getId(), name).ifPresent(other -> {
+            if (!other.getId().equals(d.getId())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Department already exists in this college");
+            }
+        });
         d.setName(name);
         return deptRepo.save(d);
     }

@@ -6,6 +6,7 @@ import edu.dbu.clearance.entity.UserAccount;
 import edu.dbu.clearance.repository.ActivityLogRepository;
 import edu.dbu.clearance.repository.LentMaterialRepository;
 import edu.dbu.clearance.repository.UserAccountRepository;
+import edu.dbu.clearance.service.ValidationHelper;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -42,6 +43,7 @@ public class MaterialController {
     public LentMaterial create(@RequestBody LentMaterial material, Authentication auth) {
         Long scopedDeptId = resolveOfficerDeptId(auth, material.getDepartmentId());
         if (scopedDeptId != null) material.setDepartmentId(scopedDeptId);
+        validateMaterial(material);
         material.setSyncedToCentral(false);
         return materialRepo.save(material);
     }
@@ -51,6 +53,7 @@ public class MaterialController {
         LentMaterial existing = materialRepo.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Material record not found"));
         enforceOfficerMaterialAccess(auth, existing.getDepartmentId());
+        validateMaterial(updates);
         existing.setStudentId(updates.getStudentId());
         existing.setStudentName(updates.getStudentName());
         existing.setItemCode(updates.getItemCode());
@@ -60,6 +63,16 @@ public class MaterialController {
         existing.setStatus(updates.getStatus());
         existing.setNotes(updates.getNotes());
         return materialRepo.save(existing);
+    }
+
+    private void validateMaterial(LentMaterial m) {
+        m.setStudentId(ValidationHelper.normalizeAndValidateDbuId(m.getStudentId(), "Student ID"));
+        m.setStudentName(ValidationHelper.validatePersonName(m.getStudentName(), "Student Name", false));
+        m.setItemCode(ValidationHelper.validateCode(m.getItemCode(), "Item Code", 60));
+        m.setItemName(ValidationHelper.validateTextName(m.getItemName(), "Item Name", 2, 200));
+        if (m.getQuantity() < 1) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantity must be at least 1.");
+        }
     }
 
     @DeleteMapping("/{id}")

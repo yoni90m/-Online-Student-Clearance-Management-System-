@@ -5,6 +5,7 @@ import StatusBadge from '../components/StatusBadge';
 import ProtectedRoute from '../components/ProtectedRoute';
 import { AuthProvider } from '../context/AuthContext';
 import { API_CONFIG, ApiService } from '../services/api';
+import { validateDbuId, validatePersonName, validateTextName } from '../utils/validation';
 
 describe('DBU Clearance Frontend Unit & Component Tests', () => {
   beforeEach(() => {
@@ -85,6 +86,43 @@ describe('DBU Clearance Frontend Unit & Component Tests', () => {
 
       const depts = await ApiService.getAcademicDepartments(computing.id);
       expect(depts.some((d) => d.name === 'Software Engineering')).toBe(true);
+    } finally {
+      API_CONFIG.USE_LOCAL_DEMO_DATA = prevMode;
+    }
+  });
+
+  it('enforces real DBU ID format, uniqueness, and string-only names', async () => {
+    expect(validateDbuId('dbu1501580')).toBeNull();
+    expect(validateDbuId('1501580')).toMatch(/DBU/);
+    expect(validateDbuId('STU1501580')).toMatch(/DBU/);
+    expect(validatePersonName('Abebe Kebede', 'Full Name')).toBeNull();
+    expect(validatePersonName('Abebe123', 'Full Name')).toMatch(/letters/i);
+    expect(validateTextName('12345', 'Program')).toMatch(/letters/i);
+
+    const prevMode = API_CONFIG.USE_LOCAL_DEMO_DATA;
+    API_CONFIG.USE_LOCAL_DEMO_DATA = true;
+    try {
+      await expect(
+        ApiService.createStudent({
+          studentId: 'DBU1501580',
+          firstName: 'Test',
+          lastName: 'Student',
+          email: 'unique.student@student.dbu.edu.et',
+          phone: '+251 91 222 3344',
+          program: 'B.Sc. Software Engineering'
+        })
+      ).rejects.toThrow(/already registered/i);
+
+      await expect(
+        ApiService.createStudent({
+          studentId: 'ABC12345',
+          firstName: 'Test',
+          lastName: 'Student',
+          email: 'unique.student2@student.dbu.edu.et',
+          phone: '+251 91 222 3344',
+          program: 'B.Sc. Software Engineering'
+        })
+      ).rejects.toThrow(/DBU/);
     } finally {
       API_CONFIG.USE_LOCAL_DEMO_DATA = prevMode;
     }

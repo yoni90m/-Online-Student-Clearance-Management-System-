@@ -3,6 +3,16 @@ import { Badge, Button, Col, Form, Modal, Pagination, Row, Table } from 'react-b
 import DashboardLayout from '../../components/DashboardLayout';
 import { useAuth } from '../../context/AuthContext';
 import { ApiService } from '../../services/api';
+import {
+  collectErrors,
+  normalizeDbuId,
+  validateDbuId,
+  validateEmail,
+  validatePersonName,
+  validatePhone,
+  validateTextName,
+  validateUsername
+} from '../../utils/validation';
 
 const EMPTY = { id: null, entryYear: '2019', studentId: '', firstName: '', lastName: '', fullName: '', sex: 'Female', email: '', phone: '', collegeId: '', departmentId: '', faculty: '', department: '', program: '', classYear: 'Year 4 (Graduating)', academicYear: 'Year 4 (Graduating)', studyAcademicYear: '2025/2026', accountStatus: 'Active' };
 
@@ -15,6 +25,7 @@ export default function ManageStudents() {
   const [facultyFilter, setFacultyFilter] = useState('ALL');
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState(EMPTY);
+  const [errors, setErrors] = useState({});
   const [viewTarget, setViewTarget] = useState(null);
   const [resetTarget, setResetTarget] = useState(null);
   const [resetPwd, setResetPwd] = useState('');
@@ -52,17 +63,48 @@ export default function ManageStudents() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    const computedFull = form.firstName || form.lastName ? `${form.firstName} ${form.lastName}`.trim() : form.fullName;
-    const payload = { ...form, fullName: computedFull, academicYear: form.classYear || form.academicYear };
-    if (form.id) {
-      await ApiService.updateStudent(form.id, payload);
-      showToast('Student updated.', 'success');
-    } else {
-      const created = await ApiService.createStudent({ ...payload, autoGenerateId: true, entryYear: form.entryYear || '2019' });
-      showToast(`Student added with unique ID ${created.studentId}.`, 'success');
+    const computedFull = form.firstName || form.lastName ? `${form.firstName.trim()} ${form.lastName.trim()}`.trim() : form.fullName.trim();
+    const derivedUsername = (form.username || (form.email ? form.email.split('@')[0] : '')).trim().toLowerCase();
+    const { valid, errors: nextErrors } = collectErrors({
+      studentId: validateDbuId(form.studentId, 'Student ID'),
+      firstName: validatePersonName(form.firstName, 'First Name'),
+      lastName: validatePersonName(form.lastName, 'Last Name'),
+      email: validateEmail(form.email),
+      username: validateUsername(derivedUsername),
+      phone: validatePhone(form.phone),
+      program: validateTextName(form.program, 'Program', 2, 150)
+    });
+    setErrors(nextErrors);
+    if (!valid) {
+      showToast(Object.values(nextErrors).find(Boolean) || 'Please fix the highlighted fields.', 'danger');
+      return;
     }
-    setShowModal(false);
-    await load();
+
+    const payload = {
+      ...form,
+      studentId: normalizeDbuId(form.studentId),
+      firstName: form.firstName.trim(),
+      lastName: form.lastName.trim(),
+      fullName: computedFull,
+      email: form.email.trim(),
+      username: derivedUsername,
+      phone: form.phone.trim(),
+      program: form.program.trim(),
+      academicYear: form.classYear || form.academicYear
+    };
+    try {
+      if (form.id) {
+        await ApiService.updateStudent(form.id, payload);
+        showToast('Student updated.', 'success');
+      } else {
+        const created = await ApiService.createStudent({ ...payload, autoGenerateId: false, entryYear: form.entryYear || '2019' });
+        showToast(`Student added with unique ID ${created.studentId}.`, 'success');
+      }
+      setShowModal(false);
+      await load();
+    } catch (err) {
+      showToast(err.message || 'Unable to save student.', 'danger');
+    }
   };
 
   const handleResetPassword = async (e) => {
@@ -144,8 +186,8 @@ export default function ManageStudents() {
         )}
       </div>
 
-      <Modal show={showModal} onHide={() => setShowModal(false)} size="lg">
-        <Form onSubmit={handleSave}>
+      <Modal show={showModal} onHide={() => { setShowModal(false); setErrors({}); }} size="lg">
+        <Form noValidate onSubmit={handleSave}>
           <Modal.Header closeButton><Modal.Title className="fw-bold fs-5">{form.id ? 'Edit Student' : 'Add Student'}</Modal.Title></Modal.Header>
           <Modal.Body>
             <Row className="g-3">
@@ -170,15 +212,16 @@ export default function ManageStudents() {
                 </Col>
               )}
               <Col md={4}>
-                <Form.Label>ID Number {!form.id && <span className="badge bg-primary-subtle text-primary">Auto Unique</span>}</Form.Label>
-                <Form.Control required readOnly={!form.id} className={!form.id ? 'bg-light fw-bold text-navy' : ''} value={form.studentId} onChange={(e) => setForm({ ...form, studentId: e.target.value })} />
+                <Form.Label>ID Number {!form.id && <span className="badge bg-primary-subtle text-primary">Unique DBU</span>}</Form.Label>
+                <Form.Control required isInvalid={Boolean(errors.studentId)} placeholder="DBU1501580" className="fw-bold text-navy" value={form.studentId} onChange={(e) => { setForm({ ...form, studentId: e.target.value.toUpperCase() }); setErrors({ ...errors, studentId: null }); }} />
+                <Form.Control.Feedback type="invalid">{errors.studentId}</Form.Control.Feedback>
               </Col>
-              <Col md={4}><Form.Label>First Name</Form.Label><Form.Control required value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} /></Col>
-              <Col md={4}><Form.Label>Last Name</Form.Label><Form.Control required value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} /></Col>
+              <Col md={4}><Form.Label>First Name</Form.Label><Form.Control required isInvalid={Boolean(errors.firstName)} value={form.firstName} onChange={(e) => { setForm({ ...form, firstName: e.target.value }); setErrors({ ...errors, firstName: null }); }} /><Form.Control.Feedback type="invalid">{errors.firstName}</Form.Control.Feedback></Col>
+              <Col md={4}><Form.Label>Last Name</Form.Label><Form.Control required isInvalid={Boolean(errors.lastName)} value={form.lastName} onChange={(e) => { setForm({ ...form, lastName: e.target.value }); setErrors({ ...errors, lastName: null }); }} /><Form.Control.Feedback type="invalid">{errors.lastName}</Form.Control.Feedback></Col>
               <Col md={4}><Form.Label>Sex</Form.Label><Form.Select value={form.sex || 'Female'} onChange={(e) => setForm({ ...form, sex: e.target.value })}><option value="Female">Female</option><option value="Male">Male</option></Form.Select></Col>
-              <Col md={4}><Form.Label>Email</Form.Label><Form.Control required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Col>
-              <Col md={4}><Form.Label>Username</Form.Label><Form.Control value={form.username || (form.email ? form.email.split('@')[0] : '')} onChange={(e) => setForm({ ...form, username: e.target.value })} /></Col>
-              <Col md={4}><Form.Label>Phone</Form.Label><Form.Control required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Col>
+              <Col md={4}><Form.Label>Email</Form.Label><Form.Control required type="email" isInvalid={Boolean(errors.email)} value={form.email} onChange={(e) => { setForm({ ...form, email: e.target.value }); setErrors({ ...errors, email: null }); }} /><Form.Control.Feedback type="invalid">{errors.email}</Form.Control.Feedback></Col>
+              <Col md={4}><Form.Label>Username</Form.Label><Form.Control isInvalid={Boolean(errors.username)} value={form.username || (form.email ? form.email.split('@')[0] : '')} onChange={(e) => { setForm({ ...form, username: e.target.value }); setErrors({ ...errors, username: null }); }} /><Form.Control.Feedback type="invalid">{errors.username}</Form.Control.Feedback></Col>
+              <Col md={4}><Form.Label>Phone</Form.Label><Form.Control required isInvalid={Boolean(errors.phone)} value={form.phone} onChange={(e) => { setForm({ ...form, phone: e.target.value }); setErrors({ ...errors, phone: null }); }} /><Form.Control.Feedback type="invalid">{errors.phone}</Form.Control.Feedback></Col>
               <Col md={6}><Form.Label>Address</Form.Label><Form.Control value={form.address || ''} placeholder="Campus / Residential address" onChange={(e) => setForm({ ...form, address: e.target.value })} /></Col>
               <Col md={6}><Form.Label>Emergency Contact</Form.Label><Form.Control value={form.emergencyContact || ''} placeholder="Name (+251 ...)" onChange={(e) => setForm({ ...form, emergencyContact: e.target.value })} /></Col>
               <Col md={6}>
@@ -215,7 +258,7 @@ export default function ManageStudents() {
                   <Form.Control value={form.department || ''} placeholder="Department" onChange={(e) => setForm({ ...form, department: e.target.value })} />
                 )}
               </Col>
-              <Col md={4}><Form.Label>Program</Form.Label><Form.Control required value={form.program} onChange={(e) => setForm({ ...form, program: e.target.value })} /></Col>
+              <Col md={4}><Form.Label>Program</Form.Label><Form.Control required isInvalid={Boolean(errors.program)} value={form.program} onChange={(e) => { setForm({ ...form, program: e.target.value }); setErrors({ ...errors, program: null }); }} /><Form.Control.Feedback type="invalid">{errors.program}</Form.Control.Feedback></Col>
               <Col md={4}><Form.Label>Class / Year</Form.Label><Form.Control required value={form.classYear || form.academicYear} onChange={(e) => setForm({ ...form, classYear: e.target.value })} /></Col>
               <Col md={4}><Form.Label>Academic Year</Form.Label><Form.Control required value={form.studyAcademicYear || '2025/2026'} onChange={(e) => setForm({ ...form, studyAcademicYear: e.target.value })} /></Col>
               {form.id && (

@@ -116,18 +116,52 @@ public class AuthService {
 
     public Student registerStudent(Map<String, String> body) {
         String entryYear = body.getOrDefault("entryYear", "2019");
-        String requestedId = body.getOrDefault("studentId", "").trim().toUpperCase();
-        String stuId = requestedId.isEmpty() || Boolean.parseBoolean(body.getOrDefault("autoGenerateId", "true"))
-                ? generateNextStudentId(entryYear)
-                : requestedId;
-        String email = body.getOrDefault("email", "").trim();
-        String rawUsername = body.getOrDefault("username", "").trim().toLowerCase();
-        String username = rawUsername.isEmpty() ? stuId.toLowerCase() : rawUsername;
-        if (studentRepo.findByStudentIdIgnoreCase(stuId).isPresent()) {
-            stuId = generateNextStudentId(entryYear);
+        String requestedId = body.getOrDefault("studentId", "").trim();
+        String stuId;
+        if (requestedId.isEmpty()) {
+            if (Boolean.parseBoolean(body.getOrDefault("autoGenerateId", "false"))) {
+                stuId = generateNextStudentId(entryYear);
+            } else {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Student ID is required.");
+            }
+        } else {
+            stuId = ValidationHelper.normalizeAndValidateDbuId(requestedId, "Student ID");
         }
-        if (userRepo.findByEmailIgnoreCase(email).isPresent()) {
+
+        if (studentRepo.findByStudentIdIgnoreCase(stuId).isPresent()
+                || userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCaseOrUsernameIgnoreCase(stuId, stuId, stuId).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Student ID " + stuId + " is already registered. Each student must have a unique DBU ID.");
+        }
+
+        String firstName = ValidationHelper.validatePersonName(body.get("firstName"), "First Name", false);
+        String lastName = ValidationHelper.validatePersonName(body.get("lastName"), "Last Name", false);
+        String rawFullName = body.getOrDefault("fullName", "").trim();
+        String fullName = rawFullName.isEmpty()
+                ? (firstName + " " + lastName).trim()
+                : ValidationHelper.validatePersonName(rawFullName, "Full Name", false);
+
+        String sex = body.getOrDefault("sex", "").trim();
+        if (!"Female".equalsIgnoreCase(sex) && !"Male".equalsIgnoreCase(sex)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sex must be Female or Male.");
+        }
+        sex = "Female".equalsIgnoreCase(sex) ? "Female" : "Male";
+
+        String email = ValidationHelper.validateEmail(body.get("email"));
+        String phone = ValidationHelper.validatePhone(body.get("phone"));
+        String rawUsername = body.getOrDefault("username", "").trim().toLowerCase();
+        String username = ValidationHelper.validateUsername(rawUsername.isEmpty() ? stuId.toLowerCase() : rawUsername);
+        String program = ValidationHelper.validateTextName(body.get("program"), "Program", 2, 150);
+        String classYear = body.getOrDefault("classYear", body.getOrDefault("academicYear", "")).trim();
+        if (classYear.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Class / Year is required.");
+        }
+        String rawPassword = ValidationHelper.validatePassword(body.getOrDefault("password", ""));
+
+        if (studentRepo.findByEmailIgnoreCase(email).isPresent() || userRepo.findByEmailIgnoreCase(email).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered");
+        }
+        if (userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCaseOrUsernameIgnoreCase(username, username, username).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Username already taken");
         }
 
         String facultyName = body.getOrDefault("faculty", "").trim();
@@ -143,7 +177,9 @@ public class AuthService {
                 College college = collegeRepo.findById(collegeId)
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected college does not exist"));
                 facultyName = college.getName();
-            } catch (NumberFormatException ignored) {}
+            } catch (NumberFormatException ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid college selection");
+            }
         }
         if (!rawDeptId.isEmpty()) {
             try {
@@ -158,25 +194,29 @@ public class AuthService {
                     collegeId = dept.getCollege().getId();
                     facultyName = dept.getCollege().getName();
                 }
-            } catch (NumberFormatException ignored) {}
+            } catch (NumberFormatException ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid department selection");
+            }
+        }
+        if (collegeId == null && facultyName.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "College selection is required.");
         }
 
         Student s = new Student();
         s.setStudentId(stuId);
-        s.setFirstName(body.getOrDefault("firstName", ""));
-        s.setLastName(body.getOrDefault("lastName", ""));
-        String fullName = body.getOrDefault("fullName", (s.getFirstName() + " " + s.getLastName()).trim());
+        s.setFirstName(firstName);
+        s.setLastName(lastName);
         s.setFullName(fullName);
-        s.setSex(body.getOrDefault("sex", ""));
+        s.setSex(sex);
         s.setEmail(email);
-        s.setPhone(body.getOrDefault("phone", ""));
+        s.setPhone(phone);
         s.setCollegeId(collegeId);
         s.setDepartmentId(departmentId);
         s.setFaculty(facultyName);
         s.setDepartment(deptName);
-        s.setProgram(body.getOrDefault("program", ""));
-        s.setClassYear(body.getOrDefault("classYear", body.getOrDefault("academicYear", "")));
-        s.setAcademicYear(s.getClassYear());
+        s.setProgram(program);
+        s.setClassYear(classYear);
+        s.setAcademicYear(classYear);
         s.setStudyAcademicYear(body.getOrDefault("studyAcademicYear", "2025/2026"));
         s.setGraduationClass(body.getOrDefault("graduationClass", "2026"));
         s.setCreatedAt(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
@@ -187,8 +227,12 @@ public class AuthService {
         acc.setUsername(username);
         acc.setEmail(email);
         acc.setFullName(fullName);
-        acc.setPasswordHash(passwordEncoder.encode(body.getOrDefault("password", "Student@2026")));
+        acc.setPasswordHash(passwordEncoder.encode(rawPassword));
         acc.setRole("STUDENT");
+        acc.setCollegeId(collegeId);
+        acc.setCollegeName(facultyName);
+        acc.setAcademicDepartmentId(departmentId);
+        acc.setAcademicDepartmentName(deptName);
         acc.setDepartmentName(s.getFaculty());
         userRepo.save(acc);
 
@@ -196,12 +240,13 @@ public class AuthService {
     }
 
     public Map<String, Object> changePassword(String email, String currentPwd, String newPwd) {
+        String validNewPwd = ValidationHelper.validatePassword(newPwd);
         UserAccount user = userRepo.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
         if (!passwordEncoder.matches(currentPwd, user.getPasswordHash())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current password is incorrect");
         }
-        user.setPasswordHash(passwordEncoder.encode(newPwd));
+        user.setPasswordHash(passwordEncoder.encode(validNewPwd));
         userRepo.save(user);
         return Map.of("success", true);
     }

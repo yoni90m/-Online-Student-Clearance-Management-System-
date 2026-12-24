@@ -3,6 +3,14 @@ import { Alert, Badge, Button, Col, Form, Row } from 'react-bootstrap';
 import DashboardLayout from '../components/DashboardLayout';
 import { useAuth } from '../context/AuthContext';
 import { API_CONFIG, ApiService } from '../services/api';
+import {
+  collectErrors,
+  validateEmail,
+  validatePersonName,
+  validatePhone,
+  validateTextName,
+  validateUsername
+} from '../utils/validation';
 
 export default function ProfilePage({ role }) {
   const { ensureRole, setSession, showToast } = useAuth();
@@ -86,6 +94,30 @@ export default function ProfilePage({ role }) {
 
   const handleSaveProfile = async (e) => {
     e.preventDefault();
+    const { valid, errors } = collectErrors(
+      user.role === 'STUDENT'
+        ? {
+            firstName: validatePersonName(form.firstName, 'First Name'),
+            lastName: validatePersonName(form.lastName, 'Last Name'),
+            username: validateUsername(form.username),
+            email: validateEmail(form.email),
+            phone: validatePhone(form.phone),
+            program: validateTextName(form.program, 'Program', 2, 150)
+          }
+        : {
+            fullName: validatePersonName(form.fullName, 'Full Name', true),
+            username: validateUsername(form.username),
+            email: validateEmail(form.email),
+            phone: form.phone ? validatePhone(form.phone) : null
+          }
+    );
+    if (!valid) {
+      const msg = Object.values(errors).find(Boolean) || 'Please fix the invalid fields.';
+      setStatusMsg({ type: 'danger', text: msg });
+      showToast(msg, 'danger');
+      return;
+    }
+
     setSaving(true);
     setStatusMsg(null);
     try {
