@@ -6,6 +6,7 @@ export const DBU_ID_REGEX = /^DBU\d{6,8}$/;
 export const PERSON_NAME_REGEX = /^[\p{L}][\p{L}\s'.-]{1,79}$/u;
 export const PERSON_NAME_WITH_TITLE_REGEX = /^[\p{L}][\p{L}\s'./-]{1,149}$/u;
 export const HAS_TWO_LETTERS_REGEX = /[\p{L}].*[\p{L}]/u;
+export const LETTERS_ONLY_TEXT_REGEX = /^[\p{L}][\p{L}\s&().,'/-]{1,179}$/u;
 export const TEXT_NAME_REGEX = /^[\p{L}0-9][\p{L}0-9\s&().,'/-]{1,179}$/u;
 export const USERNAME_REGEX = /^(?=.*[A-Za-z])[A-Za-z0-9._-]{3,50}$/;
 export const EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
@@ -31,6 +32,17 @@ export function validatePersonName(value, label = 'Name', allowTitle = false) {
   const regex = allowTitle ? PERSON_NAME_WITH_TITLE_REGEX : PERSON_NAME_REGEX;
   if (!regex.test(text) || !HAS_TWO_LETTERS_REGEX.test(text)) {
     return `${label} must contain alphabetic letters only (no numbers or invalid symbols).`;
+  }
+  return null;
+}
+
+export function validateLettersOnlyText(value, label = 'Name', minLen = 2, maxLen = 180) {
+  const text = String(value || '').trim();
+  if (text.length < minLen || text.length > maxLen) {
+    return `${label} must be between ${minLen} and ${maxLen} characters.`;
+  }
+  if (!LETTERS_ONLY_TEXT_REGEX.test(text) || !HAS_TWO_LETTERS_REGEX.test(text)) {
+    return `${label} must contain alphabetic letters only (numbers are not allowed).`;
   }
   return null;
 }

@@ -43,7 +43,8 @@ class ValidationAndRegistrationTest {
         assertThrows(ResponseStatusException.class, () -> ValidationHelper.validatePersonName("Selam123", "First Name", false));
         assertThrows(ResponseStatusException.class, () -> ValidationHelper.validatePersonName("12345", "First Name", false));
         assertThrows(ResponseStatusException.class, () -> ValidationHelper.validatePersonName("@@@", "First Name", false));
-        assertThrows(ResponseStatusException.class, () -> ValidationHelper.validateTextName("123456", "College name", 2, 180));
+        assertThrows(ResponseStatusException.class, () -> ValidationHelper.validateLettersOnlyText("Software123", "Program", 2, 150));
+        assertThrows(ResponseStatusException.class, () -> ValidationHelper.validateLettersOnlyText("123456", "College name", 2, 180));
     }
 
     @Test
@@ -53,6 +54,10 @@ class ValidationAndRegistrationTest {
         CollegeRepository collegeRepo = mock(CollegeRepository.class);
         AcademicDepartmentRepository acadRepo = mock(AcademicDepartmentRepository.class);
         AuthService authService = new AuthService(userRepo, studentRepo, collegeRepo, acadRepo, new BCryptPasswordEncoder(), new JwtService());
+
+        Map<String, String> emptyIdBody = baseRegistrationPayload("");
+        ResponseStatusException emptyIdEx = assertThrows(ResponseStatusException.class, () -> authService.registerStudent(emptyIdBody));
+        assertEquals(400, emptyIdEx.getStatusCode().value());
 
         Map<String, String> invalidIdBody = baseRegistrationPayload("ABC12345");
         ResponseStatusException badIdEx = assertThrows(ResponseStatusException.class, () -> authService.registerStudent(invalidIdBody));
@@ -91,7 +96,6 @@ class ValidationAndRegistrationTest {
 
     private Map<String, String> baseRegistrationPayload(String studentId) {
         Map<String, String> body = new HashMap<>();
-        body.put("autoGenerateId", "false");
         body.put("studentId", studentId);
         body.put("firstName", "Selamawit");
         body.put("lastName", "Tadesse");

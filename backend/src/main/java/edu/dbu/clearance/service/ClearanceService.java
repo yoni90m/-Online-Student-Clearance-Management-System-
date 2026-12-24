@@ -67,7 +67,7 @@ public class ClearanceService {
             }
         }
         String normalizedStudentId = ValidationHelper.normalizeAndValidateDbuId(payload.getStudentId(), "Student ID");
-        String validReason = ValidationHelper.validateTextName(payload.getReason(), "Clearance Purpose", 2, 120);
+        String validReason = ValidationHelper.validateLettersOnlyText(payload.getReason(), "Clearance Purpose", 2, 120);
         String now = LocalDateTime.now().format(TS_FMT);
         List<Department> activeDepts = deptRepo.findByActiveTrueAndRequiredTrue();
 

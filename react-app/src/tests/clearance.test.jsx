@@ -5,7 +5,7 @@ import StatusBadge from '../components/StatusBadge';
 import ProtectedRoute from '../components/ProtectedRoute';
 import { AuthProvider } from '../context/AuthContext';
 import { API_CONFIG, ApiService } from '../services/api';
-import { validateDbuId, validatePersonName, validateTextName } from '../utils/validation';
+import { validateDbuId, validateLettersOnlyText, validatePersonName } from '../utils/validation';
 
 describe('DBU Clearance Frontend Unit & Component Tests', () => {
   beforeEach(() => {
@@ -93,11 +93,13 @@ describe('DBU Clearance Frontend Unit & Component Tests', () => {
 
   it('enforces real DBU ID format, uniqueness, and string-only names', async () => {
     expect(validateDbuId('dbu1501580')).toBeNull();
+    expect(validateDbuId('')).toMatch(/required/i);
     expect(validateDbuId('1501580')).toMatch(/DBU/);
     expect(validateDbuId('STU1501580')).toMatch(/DBU/);
     expect(validatePersonName('Abebe Kebede', 'Full Name')).toBeNull();
     expect(validatePersonName('Abebe123', 'Full Name')).toMatch(/letters/i);
-    expect(validateTextName('12345', 'Program')).toMatch(/letters/i);
+    expect(validateLettersOnlyText('Software123', 'Program')).toMatch(/letters/i);
+    expect(validateLettersOnlyText('12345', 'Program')).toMatch(/letters/i);
 
     const prevMode = API_CONFIG.USE_LOCAL_DEMO_DATA;
     API_CONFIG.USE_LOCAL_DEMO_DATA = true;

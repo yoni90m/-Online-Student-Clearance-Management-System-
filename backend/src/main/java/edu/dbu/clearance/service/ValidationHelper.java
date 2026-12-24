@@ -14,6 +14,7 @@ public final class ValidationHelper {
     private static final Pattern PERSON_NAME_PATTERN = Pattern.compile("^[\\p{L}][\\p{L}\\s'.-]{1,79}$");
     private static final Pattern PERSON_NAME_WITH_TITLE_PATTERN = Pattern.compile("^[\\p{L}][\\p{L}\\s'./-]{1,149}$");
     private static final Pattern HAS_TWO_LETTERS_PATTERN = Pattern.compile(".*\\p{L}.*\\p{L}.*");
+    private static final Pattern LETTERS_ONLY_TEXT_PATTERN = Pattern.compile("^[\\p{L}][\\p{L}\\s&().,'/-]{1,179}$");
     private static final Pattern TEXT_NAME_PATTERN = Pattern.compile("^[\\p{L}0-9][\\p{L}0-9\\s&().,'/-]{1,179}$");
     private static final Pattern USERNAME_PATTERN = Pattern.compile("^(?=.*[A-Za-z])[A-Za-z0-9._-]{3,50}$");
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
@@ -52,6 +53,28 @@ public final class ValidationHelper {
             );
         }
         return name;
+    }
+
+    public static String validateLettersOnlyText(String rawText, String fieldLabel, int minLen, int maxLen) {
+        String label = fieldLabel != null ? fieldLabel : "Name";
+        String text = rawText == null ? "" : rawText.trim();
+        if (text.length() < minLen || codeOutOfBounds(text, maxLen)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    label + " must be between " + minLen + " and " + maxLen + " characters."
+            );
+        }
+        if (!LETTERS_ONLY_TEXT_PATTERN.matcher(text).matches() || !HAS_TWO_LETTERS_PATTERN.matcher(text).matches()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    label + " must contain alphabetic letters only (numbers are not allowed)."
+            );
+        }
+        return text;
+    }
+
+    private static boolean codeOutOfBounds(String text, int maxLen) {
+        return text.length() > maxLen;
     }
 
     public static String validateTextName(String rawText, String fieldLabel, int minLen, int maxLen) {

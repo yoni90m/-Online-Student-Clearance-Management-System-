@@ -6,7 +6,6 @@ import edu.dbu.clearance.entity.UserAccount;
 import edu.dbu.clearance.repository.ActivityLogRepository;
 import edu.dbu.clearance.repository.StudentRepository;
 import edu.dbu.clearance.repository.UserAccountRepository;
-import edu.dbu.clearance.service.AuthService;
 import edu.dbu.clearance.service.ValidationHelper;
 import io.jsonwebtoken.Claims;
 import org.springframework.http.HttpStatus;
@@ -15,7 +14,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -28,14 +26,12 @@ public class StudentController {
     private final UserAccountRepository userRepo;
     private final ActivityLogRepository activityRepo;
     private final PasswordEncoder passwordEncoder;
-    private final AuthService authService;
 
-    public StudentController(StudentRepository studentRepo, UserAccountRepository userRepo, ActivityLogRepository activityRepo, PasswordEncoder passwordEncoder, AuthService authService) {
+    public StudentController(StudentRepository studentRepo, UserAccountRepository userRepo, ActivityLogRepository activityRepo, PasswordEncoder passwordEncoder) {
         this.studentRepo = studentRepo;
         this.userRepo = userRepo;
         this.activityRepo = activityRepo;
         this.passwordEncoder = passwordEncoder;
-        this.authService = authService;
     }
 
     @GetMapping
@@ -54,10 +50,7 @@ public class StudentController {
 
     @PostMapping
     public Student create(@RequestBody Student s) {
-        String rawSid = s.getStudentId() == null ? "" : s.getStudentId().trim();
-        String sid = rawSid.isEmpty()
-                ? authService.generateNextStudentId("2019")
-                : ValidationHelper.normalizeAndValidateDbuId(rawSid, "Student ID");
+        String sid = ValidationHelper.normalizeAndValidateDbuId(s.getStudentId(), "Student ID");
 
         if (studentRepo.findByStudentIdIgnoreCase(sid).isPresent()
                 || userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCaseOrUsernameIgnoreCase(sid, sid, sid).isPresent()) {
@@ -81,7 +74,7 @@ public class StudentController {
         }
         s.setPhone(ValidationHelper.validatePhone(s.getPhone()));
         if (s.getProgram() != null && !s.getProgram().isBlank()) {
-            s.setProgram(ValidationHelper.validateTextName(s.getProgram(), "Program", 2, 150));
+            s.setProgram(ValidationHelper.validateLettersOnlyText(s.getProgram(), "Program", 2, 150));
         }
         if (s.getCreatedAt() == null || s.getCreatedAt().isBlank()) {
             s.setCreatedAt(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
@@ -167,7 +160,7 @@ public class StudentController {
         if (updates.getFaculty() != null) existing.setFaculty(updates.getFaculty());
         if (updates.getDepartment() != null) existing.setDepartment(updates.getDepartment());
         if (updates.getProgram() != null && !updates.getProgram().isBlank()) {
-            existing.setProgram(ValidationHelper.validateTextName(updates.getProgram(), "Program", 2, 150));
+            existing.setProgram(ValidationHelper.validateLettersOnlyText(updates.getProgram(), "Program", 2, 150));
         }
         if (updates.getClassYear() != null) existing.setClassYear(updates.getClassYear());
         if (updates.getAcademicYear() != null) existing.setAcademicYear(updates.getAcademicYear());

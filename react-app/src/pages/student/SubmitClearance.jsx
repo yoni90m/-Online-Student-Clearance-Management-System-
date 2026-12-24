@@ -5,7 +5,7 @@ import DashboardLayout from '../../components/DashboardLayout';
 import StatusBadge from '../../components/StatusBadge';
 import { useAuth } from '../../context/AuthContext';
 import { ApiService } from '../../services/api';
-import { validateDbuId, validateTextName } from '../../utils/validation';
+import { validateDbuId, validateLettersOnlyText } from '../../utils/validation';
 
 export default function SubmitClearance() {
   const { ensureRole, showToast } = useAuth();
@@ -53,7 +53,7 @@ export default function SubmitClearance() {
       return;
     }
     const idErr = validateDbuId(user.studentId, 'Student ID');
-    const reasonErr = validateTextName(reason, 'Clearance Purpose', 2, 120);
+    const reasonErr = validateLettersOnlyText(reason, 'Clearance Purpose', 2, 120);
     const notesErr = !notes.trim() ? 'Supporting notes are required.' : null;
     const errMsg = idErr || reasonErr || notesErr || (!declared ? 'Please accept the declaration.' : null);
     if (errMsg) {

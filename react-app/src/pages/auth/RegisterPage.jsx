@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Button, Col, Container, Form, InputGroup, ProgressBar, Row } from 'react-bootstrap';
+import { Alert, Button, Col, Container, Form, ProgressBar, Row } from 'react-bootstrap';
 import { Link, useNavigate } from 'react-router-dom';
 import { API_CONFIG, ApiService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -8,10 +8,10 @@ import {
   normalizeDbuId,
   validateDbuId,
   validateEmail,
+  validateLettersOnlyText,
   validatePassword,
   validatePersonName,
   validatePhone,
-  validateTextName,
   validateUsername
 } from '../../utils/validation';
 
@@ -23,7 +23,6 @@ export default function RegisterPage() {
     firstName: '',
     lastName: '',
     sex: '',
-    entryYear: '2019',
     studentId: '',
     username: '',
     email: '',
@@ -42,6 +41,7 @@ export default function RegisterPage() {
   const [colleges, setColleges] = useState([]);
   const [deptOptions, setDeptOptions] = useState([]);
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -74,15 +74,61 @@ export default function RegisterPage() {
     return s;
   })();
 
-  const handleFieldChange = (field, value) => {
-    setForm((prev) => ({ ...prev, [field]: value }));
-    if (errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: null }));
+  const validateSingleField = (field, value, nextForm = form) => {
+    switch (field) {
+      case 'firstName':
+        return validatePersonName(value, 'First Name');
+      case 'lastName':
+        return validatePersonName(value, 'Last Name');
+      case 'sex':
+        return !value ? 'Please select sex.' : null;
+      case 'studentId':
+        return validateDbuId(value, 'Student ID');
+      case 'username':
+        return validateUsername(value);
+      case 'email':
+        return validateEmail(value);
+      case 'phone':
+        return validatePhone(value);
+      case 'collegeId':
+        return !value ? 'Please select your college.' : null;
+      case 'departmentId':
+        return deptOptions.length > 0 && !value ? 'Please select your department.' : null;
+      case 'program':
+        return validateLettersOnlyText(value, 'Program', 2, 150);
+      case 'classYear':
+        return !value ? 'Please select your class/year.' : null;
+      case 'password':
+        return validatePassword(value);
+      case 'confirmPassword':
+        return nextForm.password !== value ? 'Passwords do not match.' : null;
+      case 'terms':
+        return !value ? 'Please confirm your academic details.' : null;
+      default:
+        return null;
     }
+  };
+
+  const handleFieldChange = (field, value) => {
+    const nextForm = { ...form, [field]: value };
+    setForm(nextForm);
+    setSubmitError('');
+    const shouldValidateLive = Boolean(errors[field])
+      || (['firstName', 'lastName', 'program'].includes(field) && /[0-9]/.test(String(value)));
+    if (shouldValidateLive) {
+      const err = validateSingleField(field, value, nextForm);
+      setErrors((prev) => ({ ...prev, [field]: err }));
+    }
+  };
+
+  const handleFieldBlur = (field) => {
+    const err = validateSingleField(field, form[field], form);
+    setErrors((prev) => ({ ...prev, [field]: err }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitError('');
     const derivedUsername = form.username.trim().toLowerCase()
       || form.email.trim().split('@')[0].toLowerCase()
       || normalizeDbuId(form.studentId).toLowerCase();
@@ -97,7 +143,7 @@ export default function RegisterPage() {
       phone: validatePhone(form.phone),
       collegeId: !form.collegeId ? 'Please select your college.' : null,
       departmentId: deptOptions.length > 0 && !form.departmentId ? 'Please select your department.' : null,
-      program: validateTextName(form.program, 'Program', 2, 150),
+      program: validateLettersOnlyText(form.program, 'Program', 2, 150),
       classYear: !form.classYear ? 'Please select your class/year.' : null,
       password: validatePassword(form.password),
       confirmPassword: form.password !== form.confirmPassword ? 'Passwords do not match.' : null,
@@ -107,14 +153,13 @@ export default function RegisterPage() {
     setErrors(nextErrors);
     if (!valid) {
       const firstErr = Object.values(nextErrors).find(Boolean);
+      setSubmitError(firstErr || 'Please fix the highlighted fields before registering.');
       showToast(firstErr || 'Please fix the highlighted fields.', 'danger');
       return;
     }
 
     const fullName = `${form.firstName.trim()} ${form.lastName.trim()}`;
     const payload = {
-      entryYear: form.entryYear,
-      autoGenerateId: false,
       studentId: normalizeDbuId(form.studentId),
       username: derivedUsername,
       firstName: form.firstName.trim(),
@@ -163,7 +208,9 @@ export default function RegisterPage() {
       showToast(`Student registered with ID ${registeredId}! Redirecting...`, 'success');
       navigate('/student/dashboard');
     } catch (err) {
-      showToast(err.message || 'Unable to register student.', 'danger');
+      const msg = err.message || 'Unable to register student.';
+      setSubmitError(msg);
+      showToast(msg, 'danger');
     } finally {
       setSubmitting(false);
     }
@@ -206,81 +253,58 @@ export default function RegisterPage() {
               <div className="dbu-register-card">
                 <h4 className="fw-bold text-navy mb-1">Create Student Account</h4>
                 <p className="small text-muted mb-3">All Student Class attributes for Debre Berhan University clearance</p>
+                {submitError && (
+                  <Alert variant="danger" className="py-2 px-3 small mb-3">
+                    <i className="fas fa-circle-exclamation me-2" />{submitError}
+                  </Alert>
+                )}
                 <Form noValidate onSubmit={handleSubmit}>
                   <Row className="g-3">
                     <Col md={4}>
                       <Form.Label>First Name</Form.Label>
-                      <Form.Control required isInvalid={Boolean(errors.firstName)} placeholder="Selamawit" value={form.firstName} onChange={(e) => handleFieldChange('firstName', e.target.value)} />
+                      <Form.Control required isInvalid={Boolean(errors.firstName)} placeholder="Selamawit" value={form.firstName} onChange={(e) => handleFieldChange('firstName', e.target.value)} onBlur={() => handleFieldBlur('firstName')} />
                       <Form.Control.Feedback type="invalid">{errors.firstName}</Form.Control.Feedback>
                     </Col>
                     <Col md={4}>
                       <Form.Label>Last Name</Form.Label>
-                      <Form.Control required isInvalid={Boolean(errors.lastName)} placeholder="Tadesse" value={form.lastName} onChange={(e) => handleFieldChange('lastName', e.target.value)} />
+                      <Form.Control required isInvalid={Boolean(errors.lastName)} placeholder="Tadesse" value={form.lastName} onChange={(e) => handleFieldChange('lastName', e.target.value)} onBlur={() => handleFieldBlur('lastName')} />
                       <Form.Control.Feedback type="invalid">{errors.lastName}</Form.Control.Feedback>
                     </Col>
                     <Col md={4}>
                       <Form.Label>Sex</Form.Label>
-                      <Form.Select required isInvalid={Boolean(errors.sex)} value={form.sex} onChange={(e) => handleFieldChange('sex', e.target.value)}>
+                      <Form.Select required isInvalid={Boolean(errors.sex)} value={form.sex} onChange={(e) => handleFieldChange('sex', e.target.value)} onBlur={() => handleFieldBlur('sex')}>
                         <option value="">Select...</option>
                         <option value="Female">Female</option>
                         <option value="Male">Male</option>
                       </Form.Select>
                       <Form.Control.Feedback type="invalid">{errors.sex}</Form.Control.Feedback>
                     </Col>
-                    <Col md={3}>
-                      <Form.Label>Batch / Entry Year</Form.Label>
-                      <Form.Select value={form.entryYear} onChange={(e) => handleFieldChange('entryYear', e.target.value)}>
-                        <option value="2019">2019 (DBU19xxxx)</option>
-                        <option value="2018">2018 (DBU18xxxx)</option>
-                        <option value="2017">2017 (DBU17xxxx)</option>
-                        <option value="2016">2016 (DBU16xxxx)</option>
-                        <option value="2015">2015 (DBU15xxxx)</option>
-                        <option value="2026">2026 (DBU26xxxx)</option>
-                      </Form.Select>
+                    <Col md={4}>
+                      <Form.Label>Student ID <span className="badge bg-primary-subtle text-primary ms-1">Enter DBU ID</span></Form.Label>
+                      <Form.Control
+                        required
+                        isInvalid={Boolean(errors.studentId)}
+                        placeholder="DBU1501580"
+                        value={form.studentId}
+                        onChange={(e) => handleFieldChange('studentId', e.target.value.toUpperCase())}
+                        onBlur={() => handleFieldBlur('studentId')}
+                        className="fw-bold text-navy"
+                      />
+                      <Form.Control.Feedback type="invalid">{errors.studentId}</Form.Control.Feedback>
                     </Col>
-                    <Col md={3}>
-                      <Form.Label>Student ID <span className="badge bg-primary-subtle text-primary ms-1">Unique DBU</span></Form.Label>
-                      <InputGroup hasValidation>
-                        <Form.Control
-                          required
-                          isInvalid={Boolean(errors.studentId)}
-                          placeholder="DBU1501580"
-                          value={form.studentId}
-                          onChange={(e) => handleFieldChange('studentId', e.target.value.toUpperCase())}
-                          className="fw-bold text-navy"
-                        />
-                        <Button
-                          type="button"
-                          variant="outline-secondary"
-                          size="sm"
-                          title="Suggest available DBU ID"
-                          onClick={async () => {
-                            try {
-                              const nextId = await ApiService.getNextStudentId(form.entryYear);
-                              handleFieldChange('studentId', nextId);
-                            } catch {
-                              // ignore
-                            }
-                          }}
-                        >
-                          Suggest
-                        </Button>
-                        <Form.Control.Feedback type="invalid">{errors.studentId}</Form.Control.Feedback>
-                      </InputGroup>
-                    </Col>
-                    <Col md={3}>
+                    <Col md={4}>
                       <Form.Label>Username</Form.Label>
-                      <Form.Control required isInvalid={Boolean(errors.username)} placeholder="abebe.kebede" value={form.username} onChange={(e) => handleFieldChange('username', e.target.value)} />
+                      <Form.Control required isInvalid={Boolean(errors.username)} placeholder="abebe.kebede" value={form.username} onChange={(e) => handleFieldChange('username', e.target.value)} onBlur={() => handleFieldBlur('username')} />
                       <Form.Control.Feedback type="invalid">{errors.username || 'Enter a username.'}</Form.Control.Feedback>
                     </Col>
-                    <Col md={3}>
+                    <Col md={4}>
                       <Form.Label>DBU Email</Form.Label>
-                      <Form.Control required type="email" isInvalid={Boolean(errors.email)} placeholder="name@student.dbu.edu.et" value={form.email} onChange={(e) => handleFieldChange('email', e.target.value)} />
+                      <Form.Control required type="email" isInvalid={Boolean(errors.email)} placeholder="name@student.dbu.edu.et" value={form.email} onChange={(e) => handleFieldChange('email', e.target.value)} onBlur={() => handleFieldBlur('email')} />
                       <Form.Control.Feedback type="invalid">{errors.email}</Form.Control.Feedback>
                     </Col>
                     <Col md={4}>
                       <Form.Label>Phone Number</Form.Label>
-                      <Form.Control required isInvalid={Boolean(errors.phone)} placeholder="+251 91 234 5678" value={form.phone} onChange={(e) => handleFieldChange('phone', e.target.value)} />
+                      <Form.Control required isInvalid={Boolean(errors.phone)} placeholder="+251 91 234 5678" value={form.phone} onChange={(e) => handleFieldChange('phone', e.target.value)} onBlur={() => handleFieldBlur('phone')} />
                       <Form.Control.Feedback type="invalid">{errors.phone}</Form.Control.Feedback>
                     </Col>
                     <Col md={4}>
@@ -342,12 +366,12 @@ export default function RegisterPage() {
                     </Col>
                     <Col md={4}>
                       <Form.Label>Program</Form.Label>
-                      <Form.Control required isInvalid={Boolean(errors.program)} placeholder="B.Sc. Software Engineering" value={form.program} onChange={(e) => handleFieldChange('program', e.target.value)} />
+                      <Form.Control required isInvalid={Boolean(errors.program)} placeholder="B.Sc. Software Engineering" value={form.program} onChange={(e) => handleFieldChange('program', e.target.value)} onBlur={() => handleFieldBlur('program')} />
                       <Form.Control.Feedback type="invalid">{errors.program}</Form.Control.Feedback>
                     </Col>
                     <Col md={4}>
                       <Form.Label>Class / Year</Form.Label>
-                      <Form.Select required isInvalid={Boolean(errors.classYear)} value={form.classYear} onChange={(e) => handleFieldChange('classYear', e.target.value)}>
+                      <Form.Select required isInvalid={Boolean(errors.classYear)} value={form.classYear} onChange={(e) => handleFieldChange('classYear', e.target.value)} onBlur={() => handleFieldBlur('classYear')}>
                         <option value="">Select class/year...</option>
                         <option value="Year 5 (Graduating)">Year 5 (Graduating)</option>
                         <option value="Year 4 (Graduating)">Year 4 (Graduating)</option>
@@ -366,13 +390,13 @@ export default function RegisterPage() {
                     </Col>
                     <Col md={6}>
                       <Form.Label>Create Password</Form.Label>
-                      <Form.Control required type="password" minLength={6} isInvalid={Boolean(errors.password)} value={form.password} onChange={(e) => handleFieldChange('password', e.target.value)} />
+                      <Form.Control required type="password" minLength={6} isInvalid={Boolean(errors.password)} value={form.password} onChange={(e) => handleFieldChange('password', e.target.value)} onBlur={() => handleFieldBlur('password')} />
                       <Form.Control.Feedback type="invalid">{errors.password}</Form.Control.Feedback>
                       <ProgressBar now={pwdScore} variant={pwdScore >= 75 ? 'success' : pwdScore >= 50 ? 'info' : 'danger'} className="mt-1" style={{ height: 6 }} />
                     </Col>
                     <Col md={6}>
                       <Form.Label>Confirm Password</Form.Label>
-                      <Form.Control required type="password" isInvalid={Boolean(errors.confirmPassword)} value={form.confirmPassword} onChange={(e) => handleFieldChange('confirmPassword', e.target.value)} />
+                      <Form.Control required type="password" isInvalid={Boolean(errors.confirmPassword)} value={form.confirmPassword} onChange={(e) => handleFieldChange('confirmPassword', e.target.value)} onBlur={() => handleFieldBlur('confirmPassword')} />
                       <Form.Control.Feedback type="invalid">{errors.confirmPassword}</Form.Control.Feedback>
                     </Col>
                     <Col xs={12}>

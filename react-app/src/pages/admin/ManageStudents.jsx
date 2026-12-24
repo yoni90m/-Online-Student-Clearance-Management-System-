@@ -8,13 +8,13 @@ import {
   normalizeDbuId,
   validateDbuId,
   validateEmail,
+  validateLettersOnlyText,
   validatePersonName,
   validatePhone,
-  validateTextName,
   validateUsername
 } from '../../utils/validation';
 
-const EMPTY = { id: null, entryYear: '2019', studentId: '', firstName: '', lastName: '', fullName: '', sex: 'Female', email: '', phone: '', collegeId: '', departmentId: '', faculty: '', department: '', program: '', classYear: 'Year 4 (Graduating)', academicYear: 'Year 4 (Graduating)', studyAcademicYear: '2025/2026', accountStatus: 'Active' };
+const EMPTY = { id: null, studentId: '', firstName: '', lastName: '', fullName: '', sex: 'Female', email: '', phone: '', collegeId: '', departmentId: '', faculty: '', department: '', program: '', classYear: 'Year 4 (Graduating)', academicYear: 'Year 4 (Graduating)', studyAcademicYear: '2025/2026', accountStatus: 'Active' };
 
 export default function ManageStudents() {
   const { showToast } = useAuth();
@@ -72,7 +72,7 @@ export default function ManageStudents() {
       email: validateEmail(form.email),
       username: validateUsername(derivedUsername),
       phone: validatePhone(form.phone),
-      program: validateTextName(form.program, 'Program', 2, 150)
+      program: validateLettersOnlyText(form.program, 'Program', 2, 150)
     });
     setErrors(nextErrors);
     if (!valid) {
@@ -97,7 +97,7 @@ export default function ManageStudents() {
         await ApiService.updateStudent(form.id, payload);
         showToast('Student updated.', 'success');
       } else {
-        const created = await ApiService.createStudent({ ...payload, autoGenerateId: false, entryYear: form.entryYear || '2019' });
+        const created = await ApiService.createStudent(payload);
         showToast(`Student added with unique ID ${created.studentId}.`, 'success');
       }
       setShowModal(false);
@@ -141,9 +141,9 @@ export default function ManageStudents() {
         <Button
           size="sm"
           className="btn-navy"
-          onClick={async () => {
-            const nextId = await ApiService.getNextStudentId('2019');
-            setForm({ ...EMPTY, entryYear: '2019', studentId: nextId });
+          onClick={() => {
+            setForm(EMPTY);
+            setErrors({});
             setShowModal(true);
           }}
         >
@@ -191,26 +191,6 @@ export default function ManageStudents() {
           <Modal.Header closeButton><Modal.Title className="fw-bold fs-5">{form.id ? 'Edit Student' : 'Add Student'}</Modal.Title></Modal.Header>
           <Modal.Body>
             <Row className="g-3">
-              {!form.id && (
-                <Col md={4}>
-                  <Form.Label>Batch / Entry Year</Form.Label>
-                  <Form.Select
-                    value={form.entryYear || '2019'}
-                    onChange={async (e) => {
-                      const yr = e.target.value;
-                      const nextId = await ApiService.getNextStudentId(yr);
-                      setForm({ ...form, entryYear: yr, studentId: nextId });
-                    }}
-                  >
-                    <option value="2019">2019 (DBU19xxxx)</option>
-                    <option value="2018">2018 (DBU18xxxx)</option>
-                    <option value="2017">2017 (DBU17xxxx)</option>
-                    <option value="2016">2016 (DBU16xxxx)</option>
-                    <option value="2015">2015 (DBU15xxxx)</option>
-                    <option value="2026">2026 (DBU26xxxx)</option>
-                  </Form.Select>
-                </Col>
-              )}
               <Col md={4}>
                 <Form.Label>ID Number {!form.id && <span className="badge bg-primary-subtle text-primary">Unique DBU</span>}</Form.Label>
                 <Form.Control required isInvalid={Boolean(errors.studentId)} placeholder="DBU1501580" className="fw-bold text-navy" value={form.studentId} onChange={(e) => { setForm({ ...form, studentId: e.target.value.toUpperCase() }); setErrors({ ...errors, studentId: null }); }} />

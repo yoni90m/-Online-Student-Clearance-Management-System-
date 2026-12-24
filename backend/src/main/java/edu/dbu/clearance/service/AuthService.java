@@ -89,44 +89,8 @@ public class AuthService {
         return Map.of("token", token, "user", userDto);
     }
 
-    public synchronized String generateNextStudentId(String year) {
-        String rawYear = year == null ? "" : year.replaceAll("\\D", "");
-        String yy = rawYear.length() >= 2 ? rawYear.substring(rawYear.length() - 2) : "19";
-        String prefix = "DBU" + yy;
-        int nextSeq = 1;
-        for (Student existing : studentRepo.findAll()) {
-            String sid = existing.getStudentId() == null ? "" : existing.getStudentId().trim().toUpperCase();
-            if (sid.startsWith(prefix)) {
-                String tail = sid.substring(prefix.length()).replaceAll("\\D", "");
-                if (!tail.isEmpty()) {
-                    try {
-                        int val = Integer.parseInt(tail);
-                        if (val >= nextSeq) nextSeq = val + 1;
-                    } catch (NumberFormatException ignored) {}
-                }
-            }
-        }
-        String candidate;
-        do {
-            candidate = String.format("%s%04d", prefix, nextSeq++);
-        } while (studentRepo.findByStudentIdIgnoreCase(candidate).isPresent()
-                || userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCaseOrUsernameIgnoreCase(candidate, candidate, candidate).isPresent());
-        return candidate;
-    }
-
     public Student registerStudent(Map<String, String> body) {
-        String entryYear = body.getOrDefault("entryYear", "2019");
-        String requestedId = body.getOrDefault("studentId", "").trim();
-        String stuId;
-        if (requestedId.isEmpty()) {
-            if (Boolean.parseBoolean(body.getOrDefault("autoGenerateId", "false"))) {
-                stuId = generateNextStudentId(entryYear);
-            } else {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Student ID is required.");
-            }
-        } else {
-            stuId = ValidationHelper.normalizeAndValidateDbuId(requestedId, "Student ID");
-        }
+        String stuId = ValidationHelper.normalizeAndValidateDbuId(body.get("studentId"), "Student ID");
 
         if (studentRepo.findByStudentIdIgnoreCase(stuId).isPresent()
                 || userRepo.findByEmailIgnoreCaseOrIdentifierIgnoreCaseOrUsernameIgnoreCase(stuId, stuId, stuId).isPresent()) {
@@ -150,7 +114,7 @@ public class AuthService {
         String phone = ValidationHelper.validatePhone(body.get("phone"));
         String rawUsername = body.getOrDefault("username", "").trim().toLowerCase();
         String username = ValidationHelper.validateUsername(rawUsername.isEmpty() ? stuId.toLowerCase() : rawUsername);
-        String program = ValidationHelper.validateTextName(body.get("program"), "Program", 2, 150);
+        String program = ValidationHelper.validateLettersOnlyText(body.get("program"), "Program", 2, 150);
         String classYear = body.getOrDefault("classYear", body.getOrDefault("academicYear", "")).trim();
         if (classYear.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Class / Year is required.");

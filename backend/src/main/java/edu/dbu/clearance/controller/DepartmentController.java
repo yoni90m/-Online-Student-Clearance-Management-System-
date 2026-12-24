@@ -54,7 +54,7 @@ public class DepartmentController {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Clearance Unit Code " + code + " already exists.");
         }
         dept.setCode(code);
-        dept.setName(ValidationHelper.validateTextName(dept.getName(), "Unit Name", 2, 150));
+        dept.setName(ValidationHelper.validateLettersOnlyText(dept.getName(), "Unit Name", 2, 150));
         dept.setHeadName(ValidationHelper.validatePersonName(dept.getHeadName(), "Department Lead Name", true));
         dept.setEmail(ValidationHelper.validateEmail(dept.getEmail()));
         dept.setLocation(ValidationHelper.validateTextName(dept.getLocation(), "Location", 2, 200));

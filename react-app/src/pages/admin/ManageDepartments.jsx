@@ -7,6 +7,7 @@ import {
   collectErrors,
   validateCode,
   validateEmail,
+  validateLettersOnlyText,
   validatePersonName,
   validateTextName
 } from '../../utils/validation';
@@ -64,7 +65,7 @@ export default function ManageDepartments() {
     e.preventDefault();
     const { valid, errors } = collectErrors({
       code: validateCode(form.code, 'Unit Code', 16),
-      name: validateTextName(form.name, 'Unit Name', 2, 150),
+      name: validateLettersOnlyText(form.name, 'Unit Name', 2, 150),
       headName: validatePersonName(form.headName, 'Head Officer Name', true),
       email: validateEmail(form.email),
       location: validateTextName(form.location, 'Location', 2, 200)
@@ -85,7 +86,7 @@ export default function ManageDepartments() {
 
   const handleSaveCollege = async (e) => {
     e.preventDefault();
-    const nameErr = validateTextName(collegeForm.name, 'College Name', 2, 180);
+    const nameErr = validateLettersOnlyText(collegeForm.name, 'College Name', 2, 180);
     if (nameErr) {
       showToast(nameErr, 'danger');
       return;
@@ -102,7 +103,7 @@ export default function ManageDepartments() {
 
   const handleSaveAcadDept = async (e) => {
     e.preventDefault();
-    const nameErr = validateTextName(acadDeptForm.name, 'Department Name', 2, 180);
+    const nameErr = validateLettersOnlyText(acadDeptForm.name, 'Department Name', 2, 180);
     if (nameErr) {
       showToast(nameErr, 'danger');
       return;

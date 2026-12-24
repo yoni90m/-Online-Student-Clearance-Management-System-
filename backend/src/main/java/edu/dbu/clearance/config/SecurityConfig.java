@@ -61,7 +61,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 // Public auth & certificate verification endpoints only
-                .requestMatchers("/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/recover-password", "/api/v1/auth/next-student-id").permitAll()
+                .requestMatchers("/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/recover-password").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/public/**", "/api/v1/clearances/verify/**", "/api/v1/academics/**").permitAll()
 
                 // Authenticated password change

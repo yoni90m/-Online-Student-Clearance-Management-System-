@@ -8,9 +8,9 @@ import {
   validateCode,
   validateDbuId,
   validateEmail,
+  validateLettersOnlyText,
   validatePersonName,
   validatePhone,
-  validateTextName,
   validateUsername
 } from '../utils/validation';
 
@@ -389,44 +389,12 @@ export const ApiService = {
     return all;
   },
 
-  async getNextStudentId(year = '2019') {
-    if (!API_CONFIG.USE_LOCAL_DEMO_DATA) {
-      const res = await this.request(`/auth/next-student-id?year=${encodeURIComponent(year)}`);
-      return res.studentId;
-    }
-    const db = DemoStore.getData();
-    const digits = String(year || '2019').replace(/\D/g, '');
-    const yy = digits.length >= 2 ? digits.slice(-2) : '19';
-    const prefix = `DBU${yy}`;
-    let nextSeq = 1;
-    db.students.forEach((s) => {
-      const sid = String(s.studentId || '').trim().toUpperCase();
-      if (sid.startsWith(prefix)) {
-        const tail = sid.slice(prefix.length).replace(/\D/g, '');
-        if (tail) {
-          const val = parseInt(tail, 10);
-          if (!Number.isNaN(val) && val >= nextSeq) nextSeq = val + 1;
-        }
-      }
-    });
-    const existingSet = new Set(db.students.map((s) => String(s.studentId || '').trim().toUpperCase()));
-    let candidate = '';
-    do {
-      candidate = `${prefix}${String(nextSeq++).padStart(4, '0')}`;
-    } while (existingSet.has(candidate));
-    return candidate;
-  },
-
   async createStudent(student) {
     if (!API_CONFIG.USE_LOCAL_DEMO_DATA) return this.request('/students', { method: 'POST', body: JSON.stringify(student) });
     const db = DemoStore.getData();
-    let finalStudentId = normalizeDbuId(student.studentId);
-    if (!finalStudentId && student.autoGenerateId) {
-      finalStudentId = await this.getNextStudentId(student.entryYear || '2019');
-    } else {
-      const idErr = validateDbuId(finalStudentId, 'Student ID');
-      if (idErr) throw new Error(idErr);
-    }
+    const finalStudentId = normalizeDbuId(student.studentId);
+    const idErr = validateDbuId(finalStudentId, 'Student ID');
+    if (idErr) throw new Error(idErr);
 
     const firstName = student.firstName ? student.firstName.trim() : '';
     const lastName = student.lastName ? student.lastName.trim() : '';
@@ -447,7 +415,7 @@ export const ApiService = {
     const phoneErr = validatePhone(student.phone);
     if (phoneErr) throw new Error(phoneErr);
     if (student.program) {
-      const progErr = validateTextName(student.program, 'Program', 2, 150);
+      const progErr = validateLettersOnlyText(student.program, 'Program', 2, 150);
       if (progErr) throw new Error(progErr);
     }
 
@@ -551,7 +519,7 @@ export const ApiService = {
     }
     const codeErr = validateCode(dept.code, 'Unit Code', 16);
     if (codeErr) throw new Error(codeErr);
-    const nameErr = validateTextName(dept.name, 'Unit Name', 2, 150);
+    const nameErr = validateLettersOnlyText(dept.name, 'Unit Name', 2, 150);
     if (nameErr) throw new Error(nameErr);
     const headErr = validatePersonName(dept.headName, 'Department Lead Name', true);
     if (headErr) throw new Error(headErr);

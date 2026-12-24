@@ -17,11 +17,6 @@ public class AuthController {
         this.authService = authService;
     }
 
-    @GetMapping("/next-student-id")
-    public Map<String, String> nextStudentId(@RequestParam(defaultValue = "2019") String year) {
-        return Map.of("studentId", authService.generateNextStudentId(year), "year", year);
-    }
-
     @PostMapping("/login")
     public Map<String, Object> login(@RequestBody Map<String, String> body) {
         return authService.login(body.getOrDefault("emailOrId", ""), body.getOrDefault("password", ""));

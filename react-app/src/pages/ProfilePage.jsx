@@ -6,9 +6,9 @@ import { API_CONFIG, ApiService } from '../services/api';
 import {
   collectErrors,
   validateEmail,
+  validateLettersOnlyText,
   validatePersonName,
   validatePhone,
-  validateTextName,
   validateUsername
 } from '../utils/validation';
 
@@ -102,7 +102,7 @@ export default function ProfilePage({ role }) {
             username: validateUsername(form.username),
             email: validateEmail(form.email),
             phone: validatePhone(form.phone),
-            program: validateTextName(form.program, 'Program', 2, 150)
+            program: validateLettersOnlyText(form.program, 'Program', 2, 150)
           }
         : {
             fullName: validatePersonName(form.fullName, 'Full Name', true),
